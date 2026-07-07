@@ -16,7 +16,15 @@ tools: Read, Edit, Bash
 
 ## Steps
 
-### 1 — Read current state
+### 1 — Run the convention linter
+
+```bash
+bash scripts/validate.sh
+```
+
+Abort the release if this fails — fix the reported violations first, then re-run.
+
+### 2 — Read current state
 
 ```bash
 cat VERSION
@@ -24,7 +32,7 @@ cat VERSION
 
 Read the top section of `CHANGELOG.md` to see what's already recorded.
 
-### 2 — Determine next version
+### 3 — Determine next version
 
 If type was not provided, ask:
 - `patch` (x.y.Z) — bug fixes, typo corrections, doc clarifications
@@ -33,7 +41,7 @@ If type was not provided, ask:
 
 Increment the appropriate segment. Ask for a brief description of what changed if the user hasn't provided one.
 
-### 3 — Commit pending working-tree changes
+### 4 — Commit pending working-tree changes
 
 Before touching VERSION or CHANGELOG, flush any uncommitted work:
 
@@ -53,7 +61,7 @@ If there are staged or unstaged changes:
 
 Skip this step if `git status --short` is clean.
 
-### 4 — Update files
+### 5 — Update files
 
 **`VERSION`** — overwrite with the new version (single line, no `v` prefix).
 
@@ -77,41 +85,27 @@ Skip this step if `git status --short` is clean.
 
 Only include sections that have entries. Use today's date from system context.
 
-### 5 — Commit, tag, and push
+### 6 — Commit, tag, and push
 
 ```bash
 git add VERSION CHANGELOG.md
 git commit -m "chore(release): vX.Y.Z"
 git tag vX.Y.Z
-for remote in $(git remote); do
-  git push "$remote" main && git push "$remote" --tags
-done
+git push origin main
+git push origin --tags
 ```
 
-### 6 — Check KMS seed freshness
+### 7 — KMS seed freshness
+
+If knowledge sources under `cipherpol-8-kms/knowledge-sources/` changed since the last release, run `/kms-seed` before building; the check cannot be automated because the seed marker is gitignored.
+
+### 8 — Rebuild and commit all plugins
 
 ```bash
-stored=$(cat dist/.kms_seeds/.version 2>/dev/null || echo "")
-shared_chroma="dist/.kms_seeds/.shared/chroma"
-echo "stored: $stored"
-echo "shared chroma: $([ -d "$shared_chroma" ] && echo present || echo MISSING)"
-```
-
-If `.shared/chroma` is missing or `.version` is empty: report stale.
-
-  Ask: "KMS seed is stale — seed now? (yes / skip)"
-  - `yes` → run `/kms-seed` before continuing
-  - `skip` → continue (plugin will bundle no chroma or an outdated one)
-
-### 7 — Rebuild and commit all plugins
-
-```bash
-bash scripts/build-plugin.sh --platform=all
+bash scripts/build-plugin.sh
 git add dist/plugins/
 git commit -m "chore(plugin): build vX.Y.Z"
-for remote in $(git remote); do
-  git push "$remote" main
-done
+git push origin main
 ```
 
-Report the version, tag, and per-remote push confirmations when done.
+Report the version, tag, and push confirmation when done.
