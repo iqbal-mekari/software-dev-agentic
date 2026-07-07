@@ -1,26 +1,32 @@
 #!/usr/bin/env bash
-# pre-commit hook — auto-updates <!-- N --> section counts in staged reference docs.
-# Only fires when .md files under cipherpol-aegis/*/reference/ are staged. Silent otherwise.
+# pre-commit hook — keeps commits deterministic:
+#   1. auto-updates <!-- N --> section counts in staged reference docs
+#   2. runs scripts/validate.sh --staged and blocks the commit on violations
 #
-# Install:
-#   cp scripts/hooks/pre-commit .git/hooks/pre-commit
-#   chmod +x .git/hooks/pre-commit
+# Install: scripts/setup-hooks.sh
+# Bypass:  git commit --no-verify
 
 set -euo pipefail
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 UPDATER="$REPO_ROOT/scripts/update-ref-counts.sh"
 
-# ── Scope: only staged .md files under cipherpol-aegis/*/reference/ ──────────
+# ── 1. Update section counts in staged .md under cipherpol-aegis/*/reference/ ─
 staged=$(git diff --cached --name-only \
   | grep -E '^cipherpol-aegis/.*/reference/.*\.md$' || true)
 
-[ -z "$staged" ] && exit 0
+if [ -n "$staged" ]; then
+  echo "Updating reference section counts..."
+  while IFS= read -r file; do
+    "$UPDATER" "$REPO_ROOT/$file"
+    git add "$file"
+  done <<< "$staged"
+fi
 
-# ── Update counts and re-stage ────────────────────────────────────────────────
-echo "Updating reference section counts..."
-
-while IFS= read -r file; do
-  "$UPDATER" "$REPO_ROOT/$file"
-  git add "$file"
-done <<< "$staged"
+# ── 2. Deterministic convention checks on staged files ────────────────────────
+if ! "$REPO_ROOT/scripts/validate.sh" --staged; then
+  echo "" >&2
+  echo "pre-commit: validation failed — fix the violations above," >&2
+  echo "or bypass with: git commit --no-verify" >&2
+  exit 1
+fi
