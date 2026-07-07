@@ -7,6 +7,8 @@ tools: Read, Glob, Grep
 
 Audit the provided files against the conventions below. Return findings grouped by file.
 
+> Purely mechanical checks (frontmatter keys present, `name` == filename, path existence, build-config/marketplace/VERSION sync) are enforced by `scripts/validate.sh`. This checklist covers judgment checks — convention nuance, prose quality, and structural intent that a deterministic linter can't evaluate.
+
 ## Agent Checklist
 
 For each `.md` agent file:
@@ -50,7 +52,7 @@ Severity: **Warning** for missing `## Input` or `## Output`. **Info** for missin
 
 **All agents**
 - [ ] Filename follows `<persona>-[descriptive]-<role>.md` convention — role always last, persona prefix required, any role label allowed
-- [ ] If in a persona subdir (`developer/`, `debugger/`, `tracker/`, `auditor/`, `qa/`), the persona assignment is correct
+- [ ] If in a persona subdir (`aegis/`, `developer/`, `qa/`), the persona assignment is correct
 
 ## Skill Checklist
 
@@ -64,7 +66,7 @@ For each `SKILL.md` skill file:
 **Reference doc reads**
 - [ ] Catalog file (`<name>-catalog.md`) reads use `symbol-query` — `Grep` for the symbol first, never "Read ... completely"
 - [ ] Thin reference docs (`plan-format.md`, `findings-format.md`, etc.) may be `Read` in full at a fixed path
-- [ ] All referenced file paths match actual filenames in `cipherpol-aegis/ai-platforms/<platform>/reference/` or `cipherpol-aegis/lib/*/reference/`
+- [ ] All referenced file paths match actual filenames in `cipherpol-aegis/lib/*/reference/`
 
 **Templates** (any `template.md` file inside a skill directory)
 - [ ] No explanatory/instructional comments that duplicate what `SKILL.md` already says (Fix G)
@@ -75,25 +77,6 @@ How to check: `Read` the template file; flag any comment that explains the skill
 **Naming**
 - [ ] Skill directory name follows `<layer>-<action>-<target>` convention
 - [ ] Layer prefix matches the agent that calls it (`domain-`, `data-`, `pres-`, `test-`, `debug-`, `review-`)
-
-## Contract Reference Schema Check
-
-For each `cipherpol-aegis/ai-platforms/<platform>/reference/contract/` directory being audited, verify all 8 files contain their required canonical heading keywords. Required keywords are defined in `docs/contract/builder-auditor-schema.md`.
-
-**How to check:** For each file, `Grep` for pattern `^## .*<keyword>` within that file. A keyword must appear as a substring of a `##` heading — `###` or deeper does not satisfy the requirement.
-
-| File | Required keywords |
-|---|---|
-| `domain.md` | `Entities`, `Repository`, `Use Cases`, `Domain Errors` |
-| `data.md` | `DTOs`, `Mappers`, `Data Sources`, `Repository Impl` |
-| `presentation.md` | `State`, `Shared Component Paths` |
-| `navigation.md` | `Route Constants` OR `Navigator` OR `Coordinator` (at least one) |
-| `di.md` | `DI Principles` |
-| `testing.md` | `Test Pyramid`, `Repository Tests`, `Mapper Tests` |
-| `error-handling.md` | `Error Flow`, `Error Types`, `Error Mapping`, `Error UI` |
-| `utilities.md` | `StorageService`, `DateService`, `Logger`, `Null Safety` |
-
-Severity: **Critical** — a missing required keyword means core agents cannot reliably Grep for that concept on this platform, breaking cross-platform portability.
 
 ## Prompt Clarity Check
 

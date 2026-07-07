@@ -28,7 +28,7 @@ Ask: "Which file do you want to migrate to convention? Provide the path."
 
 Validate:
 - `Glob` the provided path — stop with `FILE NOT FOUND: <path>` if it does not exist
-- Confirm the file is an agent (`.md` in `agents/` or `cipherpol-aegis/lib/*/agents/` or `cipherpol-aegis/ai-platforms/`) or a skill (`SKILL.md`)
+- Confirm the file is an agent (`.md` in `.claude/agents/` or `cipherpol-aegis/lib/*/agents/`) or a skill (`SKILL.md`)
 
 ## Step 2 — Load Conventions
 

@@ -20,7 +20,7 @@ Before any Read call, ask: "Do I need the full file, or just a specific symbol/s
 |---|---|
 | Whether a file or directory exists | `Glob` |
 | A frontmatter field, section heading, or rule pattern | `Grep` |
-| A reference doc (`cipherpol-aegis/lib/*/reference/`, `cipherpol-aegis/ai-platforms/*/reference/`) | Thin docs → `Read` in full; catalog files (`<name>-catalog.md`) → `symbol-query` (`Grep <name>` → `Read(offset, limit=60)`) |
+| A reference doc (`cipherpol-aegis/lib/*/reference/`) | Thin docs → `Read` in full; catalog files (`<name>-catalog.md`) → `symbol-query` (`Grep <name>` → `Read(offset, limit=60)`) |
 | Full file structure (needed to audit the whole file) | `Read` — justified |
 
 Read-once rule: never re-read the same file in a single session.
@@ -30,12 +30,8 @@ Read-once rule: never re-read the same file in a single session.
 Accept one of:
 - A file path — audit that single file
 - A directory path — audit all `*.md` files (agents) or `SKILL.md` files (skills) within it
-- A persona name (`developer`, `debugger`, `tracker`, `auditor`) — audit `cipherpol-aegis/lib/<persona>/agents/`
-- `lib/core` — audit `cipherpol-aegis/lib/*/agents/**` and `cipherpol-aegis/lib/*/skills/**`
-- `cipherpol-aegis/ai-platforms/<platform>` — audit three targets:
-  1. `cipherpol-aegis/ai-platforms/<platform>/agents/` — all agent `.md` files
-  2. `cipherpol-aegis/ai-platforms/<platform>/skills/` — all `SKILL.md` files
-  3. `cipherpol-aegis/ai-platforms/<platform>/reference/contract/**/*.md` — all reference contract docs (checked against the Contract Reference Schema in `agentic-arch-check-conventions`)
+- A persona name (`aegis`, `developer`, `qa`) — audit `cipherpol-aegis/lib/<persona>/agents/`
+- `all-personas` — audit `cipherpol-aegis/lib/*/agents/**` and `cipherpol-aegis/lib/*/skills/**`
 
 ## Workflow
 
@@ -47,7 +43,7 @@ Accept one of:
 3. **Run `agentic-arch-check-conventions`** — pass the file list with type classifications. Each type activates different checks:
    - `agent` → Agent Checklist + Prompt Clarity Check
    - `skill` → Skill Checklist
-   - `reference-doc` → Contract Reference Schema Check
+   - `reference-doc` → treated as a reference doc read during the relevant agent/skill check (no standalone reference-doc checklist currently — this repo has no per-platform contract reference tier)
 4. **Run `agentic-arch-generate-report`** — pass raw findings and scope label
 5. **Return the formatted report**
 

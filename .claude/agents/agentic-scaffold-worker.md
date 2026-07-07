@@ -128,8 +128,8 @@ Before writing any file:
 
 1. `Glob` for the target filename — stop and report if it already exists
 2. Confirm target directory exists — create it if scaffolding a new persona
-3. For new persona: confirm `packages/<persona>.pkg` does not exist
-4. For platform scope: confirm `cipherpol-aegis/ai-platforms/<platform>/` exists
+3. For new persona: confirm `cipherpol-aegis/lib/<persona>/` does not exist
+4. Platform-scoped skills/agents have no directory tier in this repo today (personas are flat under `cipherpol-aegis/lib/<persona>/`) — if the user asks for platform scope, flag that it is unsupported currently and confirm before scaffolding anything
 
 ## Step 6 — Scaffold
 
@@ -291,16 +291,10 @@ tools: <tools — include Agent if the workflow delegates to agents>
 
 ### New Persona
 
-1. Create `cipherpol-aegis/lib/<persona>/agents/` directory (also `cipherpol-aegis/lib/<persona>/skills/{orchestrators,procedures}/` and optionally `cipherpol-aegis/lib/<persona>/reference/`)
-2. Create `packages/<persona>.pkg`:
-```
-name=<persona>
-description=<one-line description of workflow>
-agents=<agent1> <agent2>
-skills=
-```
+1. Create the persona directory structure: `cipherpol-aegis/lib/<persona>/{agents,skills/orchestrators,skills/procedures,reference}`
+2. No manifest file to register — the plugin build config's include globs (`cipherpol-aegis/lib/*/agents`, `cipherpol-aegis/lib/*/skills/*/*/`, `cipherpol-aegis/lib/*/reference` in `cipherpol-aegis/plugin/build.config.json`) pick up any new persona directory automatically on the next `scripts/build-plugin.sh` run
 3. Scaffold each agent using the worker/strategist template above
-4. Remind the user: run `setup-symlinks.sh --platform=<platform>` to pick up the new persona in downstream projects
+4. Remind the user: run `bash scripts/validate.sh` to confirm the new persona passes convention checks before the next build
 
 ---
 
@@ -309,8 +303,9 @@ skills=
 Before reporting, verify each scaffolded file:
 1. `Glob` the exact target path — stop and report if the file is not found
 2. `Grep` for the `name:` frontmatter field — confirm it matches the intended name
+3. Run `bash scripts/validate.sh` — confirm it reports no new failures introduced by the scaffolded file(s)
 
-Only include paths that pass both checks. Then present:
+Only include paths that pass both Glob and Grep checks. Then present:
 
 ```
 Scaffolded: <name>
@@ -321,6 +316,6 @@ Scaffolded: <name>
 Next steps:
   - Fill in the <Domain> Rules section with your specific constraints
   - <If worker: implement the skills listed in related_skills>
-  - <If new persona: run setup-symlinks.sh --platform=<platform> in downstream projects to pick it up>
-  - Run arch-review-strategist to validate conventions
+  - <If new persona: run `bash scripts/build-plugin.sh` to pick it up in the next plugin build>
+  - Run `bash scripts/validate.sh` (mechanical checks) and `agentic-arch-review-worker` (judgment checks) to validate conventions
 ```
