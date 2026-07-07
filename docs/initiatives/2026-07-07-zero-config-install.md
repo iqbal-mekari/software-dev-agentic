@@ -1,6 +1,6 @@
 # Zero-Config Downstream Install Initiative
 
-**Status:** In Progress
+**Status:** Done
 **Date:** 2026-07-07
 **Author:** Iqbal
 **Related:** [2026-07-07-deterministic-contributor-ops.md](2026-07-07-deterministic-contributor-ops.md) · [../principles/repo-structure.md](../principles/repo-structure.md) · [../../README.md](../../README.md)
@@ -24,16 +24,31 @@
 
 ## Phases
 
-- [ ] **Phase 0 — Branch + this doc**
-- [ ] **Phase 1 — Installer rewrite:** strict args, marker auto-detection, shared-settings default + `--local`, `.gitignore` settings.local.json entry, `--dry-run`.
-- [ ] **Phase 2 — Skill fixes:** cipherpol-status cp8 probe + `detected (markers)` source label; fetch-figma routes through `aegis-detect-platform`; detect-platform source-of-truth note; installer-doctor local-fallback note + gitignore check.
-- [ ] **Phase 3 — Docs alignment:** README (shared default, optional `--platform`, kms_id env values), repo-structure installer section, CLAUDE.md example.
-- [ ] **Phase 4 — Rebuild cipherpol-aegis + validate.**
-- [ ] **Phase 5 — Fixture verification + stacked PR.**
+- [x] **Phase 0 — Branch + this doc**
+- [x] **Phase 1 — Installer rewrite:** strict args, marker auto-detection, shared-settings default + `--local`, `.gitignore` settings.local.json entry, `--dry-run`.
+- [x] **Phase 2 — Skill fixes:** cipherpol-status cp8 probe + `detected (markers)` source label; fetch-figma routes through `aegis-detect-platform`; detect-platform source-of-truth note; installer-doctor local-fallback note + gitignore check.
+- [x] **Phase 3 — Docs alignment:** README (shared default, optional `--platform`, kms_id env values), repo-structure installer section, CLAUDE.md example.
+- [x] **Phase 4 — Rebuild cipherpol-aegis + validate.**
+- [x] **Phase 5 — Fixture verification + stacked PR.**
 
 ## Verification
 
-_Results table filled at completion._
+All tests passed on 2026-07-07, against scratch fixtures (`proj-flutter`, `proj-ios` with a `Foo.xcodeproj` *directory*, `proj-multi` with pubspec + gradle, `proj-none` empty) and a `claude` CLI shim for the write path:
+
+| Test | Result |
+|---|---|
+| `--dry-run` per fixture | ✅ flutter / ios-swift→kms `ios` (dir glob works) / flutter + precedence note listing `android-kotlin (build.gradle)` / exit 1 with full marker table; zero files created in all cases |
+| `--dry-run --local` | ✅ planned write names `.claude/settings.local.json` |
+| `--dry-run --platform=ios-swift` in proj-flutter | ✅ detection skipped, kms `ios` |
+| `--platform=bogus` | ✅ exit 1, unknown platform + available ids |
+| `--bogus` / `--platform flutter` (space form) / `--help` | ✅ exit 2 + usage / exit 2 / exit 0 usage |
+| Shimmed real write (default) | ✅ `.claude/settings.json` gets env kms_ids + budget; `settings.local.json` absent; `.gitignore` gains both entries; CLAUDE.md managed section written |
+| Rerun idempotence | ✅ identical contents; skip lines for .gitignore/.mcp.json |
+| `--local` fresh fixture | ✅ only `settings.local.json` written |
+| Pre-seeded settings.json with `permissions` + `enabledPlugins` | ✅ unrelated keys preserved (merge, not overwrite) |
+| `validate.sh` + double build | ✅ exit 0; dist diff = exactly the 4 edited SKILL.md copies; second build zero-diff |
+
+Bonus fix: a latent `pipefail` bug — when the cipherpol-8 plugin cache was absent, the `ls | sort | tail` pipeline killed the script before the `.mcp.json` step, making its "skip … re-run after install" branch unreachable dead code. Also unmuted the unknown-project advisory note (was piped to /dev/null) and removed phantom `/reload-plugins` + maintainer-only `/kms-seed` from the installer's Next steps.
 
 ## Follow-ups (out of scope)
 
