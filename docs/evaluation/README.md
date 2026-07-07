@@ -21,6 +21,9 @@ Each entry is numbered in sequence. Entries may be:
 | 06 | [Delegation Guard — Autonomous Resolution and Worktree Isolation](./06-delegation-guard-autonomous-resolution.md) | Improvement | 2026-04-14 | D1, D2, D6 | Done |
 | 07 | [Orchestrator Read Discipline and Worktree Isolation at Invocation](./07-orchestrator-read-discipline-and-invocation-isolation.md) | Improvement | 2026-04-14 | D1, D2, D4 | Done |
 | 08 | [Fix Branch Delegation Guard Gap](./08-fix-branch-delegation-guard-gap.md) | Improvement | 2026-04-16 | D2, D6 | Done |
+| 09 | [D3 Skill Scoring Context-Blindness and Hook Free-Text Fallback](./09-d3-skill-scoring-and-hook-ask-user-question.md) | Improvement | 2026-04-17 | D3 | Done |
+| 10 | [D6 Conditional Rules & Grep-First Callsite Analysis](./10-d6-conditional-rules-and-grep-first-callsite-analysis.md) | Improvement | 2026-04-18 | D6 | Done |
+| 11 | [D5 Workflow Intent & Vendor Library Grep-First](./11-d5-workflow-intent-and-vendor-grep-first.md) | Improvement | 2026-04-20 | D5, D6 | Done |
 
 ---
 

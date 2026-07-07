@@ -10,9 +10,9 @@ A multi-platform agentic toolkit — agents, skills, and architecture knowledge 
 
 ## How it works
 
-Agents are organized into **personas** — coherent workflow groups (developer, debugger, tracker, auditor, qa). All personas ship in a single `cipherpol-aegis` plugin.
+Agents are organized into **personas** — coherent workflow groups (developer, qa, aegis). All three ship in a single `cipherpol-aegis` plugin. The former standalone debugger and tracker personas are now folded into developer: debugging lives in `developer-debug-*` agents, and ticket/Jira lifecycle lives in `developer-jira-ticket-*` / `developer-adjust-ticket-*` agents.
 
-Platform-specific knowledge lives in the **KMS** (ChromaDB-backed MCP server, `cipherpol-8`). Agents query `kms_list` → `kms_query` at runtime, scoped to the project's platform. Project-specific context (feature inventory, deviations, API endpoints) is seeded per project via `/kms-seed`.
+Platform-specific knowledge lives in the **KMS** (ChromaDB-backed MCP server, `cipherpol-8`). Agents query `kms_list` → `kms_query` at runtime, scoped to the project's platform. Project-specific context (feature inventory, deviations, API endpoints) is seeded per project via the `kms_upsert` MCP tool (see [Setup, step 5](#5-seed-project-knowledge)).
 
 Platform is declared once in `settings.local.json` (`CIPHERPOL_PLATFORM`) and cross-checked against `CLAUDE.md`. Agents resolve it automatically — no per-platform plugin needed.
 
@@ -48,23 +48,26 @@ Written by the installer. Edit manually to override any value. Use `.claude/sett
 {
   "enabledPlugins": {
     "cipherpol-aegis@cipherpol": true,
-    "cipherpol-8@cipherpol": true
+    "cipherpol-8@cipherpol": true,
+    "cipherpol-9@cipherpol": true
   },
   "env": {
     "CIPHERPOL_PLATFORM": "flutter",
-    "CIPHERPOL_PROJECT": "talenta"
+    "CIPHERPOL_PROJECT": "mobile-talenta"
   },
   "skillListingBudgetFraction": 0.03
 }
 ```
 
+`cipherpol-9` is optional — a generic plan-then-build orchestrator independent of platform/persona (see [What's included](#whats-included)). Omit it if you only need the developer/qa/aegis personas.
+
 | Key | Values | Purpose |
 |---|---|---|
-| `CIPHERPOL_PLATFORM` | `flutter` · `ios` · `android` · `web` | KMS scope for platform knowledge queries |
-| `CIPHERPOL_PROJECT` | `talenta` · `jurnal` · `qontak-crm` · `qontak-chat` · any string | KMS scope for project-specific knowledge |
+| `CIPHERPOL_PLATFORM` | `flutter` · `ios-swift` · `android-kotlin` · `web-nextjs` | KMS scope for platform knowledge queries |
+| `CIPHERPOL_PROJECT` | `mobile-talenta` · `talenta-ios` · `talenta-mobile-android` · `flex-mobile` · `jurnal` · `qontak-crm` · `qontak-chat` · any string | KMS scope for project-specific knowledge |
 | `skillListingBudgetFraction` | `0.03` (recommended) | Fraction of context budget reserved for skill listing |
 
-`CIPHERPOL_PLATFORM` and `CIPHERPOL_PROJECT` are read by every agent via `detect-platform` before making KMS calls. If both `env` and `CLAUDE.md` are set and disagree, the env var takes precedence and `/cipherpol-status` will flag the conflict.
+`CIPHERPOL_PLATFORM` and `CIPHERPOL_PROJECT` are read by every agent via `detect-platform` before making KMS calls. If both `env` and `CLAUDE.md` are set and disagree, the env var takes precedence and `/aegis-cipherpol-status` will flag the conflict.
 
 ### 3. Wire the KMS MCP server (user scope, once per machine)
 
@@ -93,21 +96,11 @@ Set these in `~/.claude/settings.json` under `env` to apply globally (see Step 3
 
 ### 4. Activate
 
-Run `/reload-plugins` in Claude Code, then verify with `/cipherpol-status`.
+Restart Claude Code so the newly installed plugins load, then verify with `/aegis-cipherpol-status`.
 
 ### 5. Seed project knowledge
 
-The plugin ships with platform-level patterns pre-seeded. Add your project's specific knowledge:
-
-```bash
-/kms-seed
-```
-
-Or extract directly from the codebase:
-
-```bash
-/kms-extract-codebase
-```
+The plugin ships with platform-level patterns pre-seeded. Add your project's specific knowledge (feature inventory, deviations, API endpoints) manually via the `kms_upsert` MCP tool exposed by `cp8`. Bulk seeding and codebase extraction (`/kms-seed`, `/kms-extract-codebase`) are maintainer-only tooling in this repo — not shipped to downstream projects.
 
 ### Updates
 
@@ -119,54 +112,71 @@ Or extract directly from the codebase:
 
 ## What's included
 
+Three personas ship in the single `cipherpol-aegis` plugin: **developer** (feature construction, ticket/Jira lifecycle, debugging, Figma/system-design), **qa** (test case + automation generation), and **aegis** (installer/health-check tooling for this toolkit itself). The former standalone debugger and tracker personas were folded into developer — debugging now lives in `developer-debug-*` agents, ticket/Jira work in `developer-jira-ticket-*` / `developer-adjust-ticket-*` agents. Standalone architecture-compliance auditing (the old `auditor` persona) is not currently part of the shipped personas.
+
+A separate plugin, `cipherpol-9`, ships a generic plan-then-build orchestrator usable on any task, independent of platform or persona.
+
 ### Agents — by persona
 
-**developer** — feature construction across CLEAN layers
+**developer** — feature construction across CLEAN layers, Jira/ticket lifecycle, debugging, and Figma/system-design integration
+
+*Feature planning & building*
 
 | Agent | Purpose |
 |---|---|
-| `developer-feature-strategist` | Brain of the developer persona — decides which layer planners to spawn, synthesizes plan.md + context.md |
-| `developer-feature-worker` | Execute an approved feature plan layer by layer |
-| `developer-backend-worker` | Build Domain + Data layers directly |
-| `developer-ui-worker` | Create or update screens and components bound to an existing StateHolder |
-| `developer-test-worker` | Route test generation to the correct layer procedure |
-| `developer-domain-planner` | Discover Domain layer — entities, use cases, repository interfaces. Read-only. |
-| `developer-data-planner` | Discover Data layer — DTOs, mappers, datasources, repository impls. Read-only. |
-| `developer-pres-planner` | Discover Presentation layer — StateHolders, screens, components. Read-only. |
-| `developer-app-planner` | Discover App layer — DI, routing, module, analytics, feature flags. Read-only. |
-| `developer-groom-strategist` | Groom a Jira ticket against the codebase |
-| `developer-rfc-writer` | Write RFC + breakdown from converged plan |
-| `developer-figma-worker` | Extract Figma design context and write alignment files |
+| `developer-feature-intent-strategist` | Gather feature intent, detect existing runs, extract Figma URLs, route via Decision block |
+| `developer-feature-convergence-strategist` | Validate planner findings each round, drive convergence, synthesize plan.md + context.md |
+| `developer-domain-planner` / `developer-data-planner` / `developer-pres-planner` / `developer-app-planner` | Read-only layer discovery (Domain / Data / Presentation / App) |
+| `developer-feature-worker` | Execute an approved plan for Domain, Data, Presentation, App layers |
+| `developer-ui-worker` | Execute the UI layer (Screen/Component/Navigator) after `developer-feature-worker` |
+| `developer-backend-worker` | Build Domain + Data layers directly, no sub-agents |
+| `developer-test-worker` | Route test creation to the correct layer procedure |
+| `developer-breakdown-strategist` | Clarify requirements into a multi-ticket breakdown or a single enriched ticket |
+| `developer-rfc-writer` | Write RFC + breakdown from a converged plan |
+| `developer-doc-resolve-worker` | Resolve a Jira/Confluence/URL/local doc source into plain text |
 
-**debugger** — debugging and root cause analysis
+*Ticket & Jira lifecycle (formerly the "tracker" persona)*
 
 | Agent | Purpose |
 |---|---|
-| `debugger-strategist` | Coordinate debug investigation — static analysis then runtime instrumentation |
-| `debugger-worker` | Trace a runtime error through CLEAN layers to its root cause |
-| `debugger-log-worker` | Add or remove debug log statements for a specific investigation |
+| `developer-jira-ticket-worker` | Create Jira tickets under an epic from a platform breakdown list |
+| `developer-ticket-write-worker` | Write approved ticket data as local `TICKET-NNN.md` files |
+| `developer-push-new-tickets-worker` | Push local ticket files as new Jira issues under a parent |
+| `developer-sync-ticket-worker` | Sync a local ticket file to an existing Jira ticket |
+| `developer-groom-strategist` | Discuss and groom a Jira ticket against the codebase |
+| `developer-adjust-ticket-gather-worker` / `developer-adjust-ticket-write-worker` | Gather session context, then write the Session Adjustment section of a ticket |
 
-**tracker** — issue and ticket lifecycle
-
-| Agent | Purpose |
-|---|---|
-| `tracker-issue-worker` | Create or pick up a GitHub issue, open the feature branch, update backlog |
-| `tracker-jira-ticket-worker` | Create Jira tickets under an epic from a platform breakdown list |
-
-**auditor** — architecture compliance
+*Debugging (formerly the "debugger" persona)*
 
 | Agent | Purpose |
 |---|---|
-| `auditor-arch-review-worker` | Audit code for CLEAN Architecture violations — layer boundaries, entity purity, naming conventions |
+| `developer-debug-strategist` | Route a bug report to the right debug worker(s) |
+| `developer-debug-worker` | Trace a runtime error through CLEAN layers to its root cause |
+| `developer-debug-log-worker` | Add or remove debug instrumentation logs |
+| `developer-debug-ts-classify-worker` | Classify a Talenta mobile issue (api/anr/crash/other) and trace root cause |
+| `developer-debug-ts-firebase-worker` | Fetch Firebase Crashlytics events for a Talenta issue |
+| `developer-debug-ts-loki-query-worker` / `developer-debug-ts-loki-live-tracking-worker` | Query Talenta production / geolocation logs from Grafana Loki |
+| `developer-debug-ts-log-analyzer-worker` | Analyze Mekari Log entries into a timeline and root cause |
+| `developer-debug-ts-fix-worker` | Implement a chosen fix for a Talenta mobile issue |
+
+*Figma & system design*
+
+| Agent | Purpose |
+|---|---|
+| `developer-figma-validate-worker` / `developer-figma-fetch-worker` / `developer-figma-group-worker` | Validate Figma URLs, fetch frames, group into UIStacks |
+| `developer-uistack-align-worker` | Align a fetched UIStack to the project's design system |
+| `developer-sysdesign-extract-worker` / `developer-sysdesign-component-extract-worker` / `developer-sysdesign-consolidate-worker` | Extract Screen/Component system design docs and consolidate into a Flow design |
 
 **qa** — test case and automation generation
 
 | Agent | Purpose |
 |---|---|
 | `qa-testcase-worker` | Generate, regenerate, and impact-analyze mobile UI test cases (Gherkin-step CSVs) from Jira, Confluence, Figma, or code diffs |
-| `qa-automation-worker` | Create Patrol UI tests (Dart) from test case CSVs — screen mapping, triage, gated mapping table, testcases + scenarios |
+| `qa-automation-worker` | Create Patrol UI tests (Dart) from test case CSVs |
 | `qa-debug-worker` | Debug failing Patrol tests — reproduce, native-tree diagnosis, fix, validate, record new failure patterns |
 | `qa-sync-worker` | Idempotently sync the canonical test case corpus to the Pokayoke SDET platform |
+
+**aegis** — installer and health-check tooling for this toolkit itself; ships no standalone agents (its skills call the KMS MCP tools and Bash directly — see Skills below)
 
 ---
 
@@ -176,66 +186,62 @@ Or extract directly from the codebase:
 
 | Skill | Purpose |
 |---|---|
-| `/developer-build-feature` | Build or resume a feature — plan-first or build-directly |
-| `/developer-plan-feature` | Run convergence planning loop, show approval, then execute |
-| `/developer-build-from-ticket` | One-shot build from a Jira ticket — non-interactive |
+| `/developer-issue` | Create or pick up a GitHub Issue, create branch, update backlog |
+| `/developer-jira-ticket` | Create Jira tickets under an epic from a platform breakdown list |
+| `/developer-adjust-ticket` | Update the Session Adjustment section of one or more locally fetched tickets |
+| `/developer-breakdown-requirement` | Turn a requirement into Jira tickets — multi-ticket breakdown or a single enriched ticket |
+| `/developer-groom-ticket` | Discuss and groom a locally fetched Jira ticket against the codebase |
+| `/developer-rfc` | Generate an RFC + breakdown from a Jira epic + PRD + optional design |
+| `/developer-brainstorming` | Explicit design/brainstorm entry point — dialogue, design proposal, spec, then routes to build |
+| `/developer-brainstorm-build-feature` | Brainstorm then build — brainstorming followed by build-feature on approval |
+| `/developer-plan-feature` | Plan a feature — convergence planning loop, then interactive approval |
+| `/developer-build-feature` | Build or resume an approved feature plan |
+| `/developer-plan-build-feature` | Plan then build in one flow |
+| `/developer-build-from-ticket` | One-shot, non-interactive feature build from a Jira ticket key/URL |
 | `/developer-backend` | Build Domain + Data layers only |
-| `/developer-rfc` | Write RFC + breakdown from a Jira epic |
-| `/developer-groom-ticket` | Groom a locally fetched Jira ticket against the codebase |
-| `/developer-clear-runs` | Remove stale run state from `.claude/agentic-state/runs/` |
-
-**debugger**
-
-| Skill | Purpose |
-|---|---|
-| `/debugger-debug` | Trigger debug investigation — static analysis then optional instrumentation |
-
-**tracker**
-
-| Skill | Purpose |
-|---|---|
-| `/tracker-jira-ticket` | Create Jira tickets under an epic from a platform breakdown list |
-| `/tracker-issue` | Create or pick up a GitHub issue, create branch, update backlog |
-| `/tracker-adjust-ticket` | Update the Session Adjustment section of a locally fetched ticket |
-
-**auditor**
-
-| Skill | Purpose |
-|---|---|
-| `/auditor-arch-review` | Audit code for CLEAN Architecture violations |
+| `/developer-debug` | Explicit debugging entry point — intake, then hands off to `developer-debug-strategist` |
+| `/developer-debug-report-ts` | End-to-end Talenta mobile issue investigation — classify, fetch Firebase/Loki data, root-cause, fix |
+| `/developer-fetch-figma` | Fetch Figma frames, group by structure, optionally align to the design system |
+| `/developer-extract-sysdesign` | Extract or consolidate System Design docs from screen/component entry points |
+| `/developer-push-tickets` | Push local ticket files to Jira — create fresh or sync existing |
+| `/developer-clear-runs` | Remove stale run state from `.claude/agentic-state/developer/feature-plans/` |
 
 **qa**
 
 | Skill | Purpose |
 |---|---|
-| `/qa-generate-testcase` | Generate or regenerate Gherkin test case CSVs from Jira, Confluence, Figma, or diffs — plus impact analysis |
-| `/qa-generate-automation` | Create Patrol UI tests (Dart) from test case CSVs |
+| `/qa-generate-testcase` | Generate, regenerate, or impact-analyze Gherkin test case CSVs from Jira, Confluence, Figma, or diffs |
+| `/qa-generate-automation` | Create Patrol UI tests (Dart) from an approved test case CSV |
 | `/qa-debug-automation` | Debug a failing Patrol test to a clean pass |
-| `/qa-sync-testcase` | Sync test cases to the Pokayoke SDET platform (dry-run first) |
+| `/qa-sync-testcase` | Sync test cases to the Pokayoke SDET platform (dry-run by default) |
 
-**utility**
+**aegis**
 
 | Skill | Purpose |
 |---|---|
-| `/installer-doctor` | Audit the plugin setup — plugin, KMS, CLAUDE.md, settings, gh auth |
-| `/cipherpol-status` | Full CipherPol health check — platform, project, plugin versions, KMS connectivity, knowledge coverage |
-| `/kms-seed` | Seed ChromaDB from registered knowledge sources |
-| `/kms-extract-codebase` | Scan a local project repo and extract project-reality docs into KMS |
-| `/agentic-perf-review` | Score a Claude session on D1–D7 dimensions, write a report |
-| `/release` | Cut a new release — bumps VERSION, prepends CHANGELOG, commits, tags |
+| `/aegis-cipherpol-status` | Full CipherPol health check — platform, project, plugin versions, KMS connectivity, knowledge coverage |
+| `/aegis-installer-doctor` | Audit the plugin setup — plugin, KMS, CLAUDE.md, settings, GitHub CLI auth |
+
+**cipherpol-9** (separate plugin — generic plan-then-build orchestration for any task)
+
+| Skill | Purpose |
+|---|---|
+| `/cp9-rob-lucci` | Discover, then plan, then build — discovery loops until you say go, then writes and executes a plan |
+
+Repo-maintenance skills (`/kms-seed`, `/kms-extract-codebase`, `/release`, and others under `.claude/skills/`) are internal to this repo and not shipped to downstream projects — see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ---
 
 ## Recommended Workflows
 
-### Workflow 1 — Tracker Persona
+### Workflow 1 — Jira Ticket Lifecycle (developer persona)
 
 #### 1a — Create Jira Tickets from PRD
 
 **What you need:** Atlassian MCP authenticated · Jira epic key · platform breakdown list
 
 ```
-/tracker-jira-ticket
+/developer-jira-ticket
 
 epic_key: PROJ-1234
 cloud_id: yourcompany.atlassian.net
@@ -255,7 +261,7 @@ Session update:
 Work items completed:
 - Migrated GetLocationListUseCase to new datasource pattern
 
-/tracker-adjust-ticket path/to/TICKET-123.md
+/developer-adjust-ticket path/to/TICKET-123.md
 ```
 
 ---
@@ -288,7 +294,7 @@ Let's work on the work items in this ticket.
 **Step 5 — Update ticket progress**
 
 ```
-/tracker-adjust-ticket path/to/TICKET-123.md
+/developer-adjust-ticket path/to/TICKET-123.md
 ```
 
 ---
@@ -319,21 +325,17 @@ Platform pattern knowledge lives in ChromaDB (primary via KMS MCP). Agents alway
 ## Repo structure
 
 ```
-cipherpol-aegis/
-  core/
-    agents/       ← all persona agents (flat in plugin)
-    skills/       ← all skills (flat in plugin)
-  plugin/
-    build.config.json + build.sh
-cipherpol-8-kms/  ← ChromaDB MCP server source
-  plugin/
-    build.config.json + build.sh
-scripts/
-  build-plugin.sh      ← discovers */plugin/build.sh and runs them
-  install-plugin.sh    ← downstream project setup
-  plugin-lib.sh        ← shared build helpers
-cipherpol.json   ← canonical platform registry (id → kms_id + detection markers)
+cipherpol-aegis/   ← agents + skills for the developer, qa, and aegis personas
+cipherpol-8-kms/   ← KMS MCP server source (ChromaDB-backed knowledge)
+cipherpol-9/       ← generic plan-then-build orchestration plugin
+dist/              ← built plugin output, committed and regenerated by scripts/build-plugin.sh
+docs/              ← design docs, principles, initiatives, evaluation logs
+scripts/           ← build-plugin.sh, install-plugin.sh, validate.sh, setup-hooks.sh
+.claude/           ← internal tooling for maintaining this repo (not shipped downstream)
+cipherpol.json     ← canonical platform/project registry (id → kms_id + detection markers)
 ```
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full repo map, workflow, and how to add a new agent, skill, or persona.
 
 ---
 
@@ -353,3 +355,9 @@ cipherpol.json   ← canonical platform registry (id → kms_id + detection mark
 .claude/agentic-state/
 .claude/settings.local.json
 ```
+
+---
+
+## Contributing
+
+Working on this repo itself, not just installing it downstream? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) — quickstart, repo map, workflow, and how to add a new agent, skill, or persona.
