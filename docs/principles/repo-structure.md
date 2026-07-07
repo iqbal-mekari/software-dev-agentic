@@ -236,19 +236,23 @@ scripts/build-plugin.sh --target=cipherpol-aegis
 scripts/build-plugin.sh --target=cipherpol-8
 scripts/build-plugin.sh --target=cipherpol-9
 
-# Install into a downstream project
-scripts/install-plugin.sh --platform=flutter
+# Install into a downstream project (run from the project root)
+scripts/install-plugin.sh                                  # auto-detect platform from codebase markers
 scripts/install-plugin.sh --platform=ios-swift --project=talenta-ios
+scripts/install-plugin.sh --local                          # personal settings.local.json instead of shared
+scripts/install-plugin.sh --dry-run                        # preview planned actions, change nothing
 
 # Test a built plugin locally
 claude --plugin-dir dist/plugins/cipherpol-aegis
 ```
 
 **What `install-plugin.sh` does:**
-1. Resolves platform + project from `cipherpol.json`
-2. Adds the marketplace (`hndhr/software-dev-agentic`) to global `~/.claude/settings.json` if absent
-3. Patches `enabledPlugins` in the project's `.claude/settings.json` for `cipherpol-aegis` and `cipherpol-8`
+1. Resolves platform (explicit `--platform` or auto-detected from `cipherpol.json` `detection_markers`, registry-order precedence) + project from `cipherpol.json`
+2. Adds the marketplace (`hndhr/software-dev-agentic`) and installs `cipherpol-aegis` + `cipherpol-8` at project scope (`enabledPlugins` in `.claude/settings.json`)
+3. Writes `env.CIPHERPOL_PLATFORM/PROJECT` + `skillListingBudgetFraction` to the committed `.claude/settings.json` (or `settings.local.json` with `--local`)
 4. Syncs the managed section in `CLAUDE.md` with platform and project context
+5. Patches `.gitignore` (`.claude/agentic-state/`, `.claude/settings.local.json`)
+6. Registers the `cp8` MCP server in the project's `.mcp.json`
 
 **Adopting updates:**
 ```bash

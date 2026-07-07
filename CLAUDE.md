@@ -15,8 +15,8 @@ scripts/validate.sh
 scripts/build-plugin.sh                            # all plugins
 scripts/build-plugin.sh --target=cipherpol-aegis   # one plugin (--list for names)
 
-# Install into a downstream project (ids come from cipherpol.json)
-scripts/install-plugin.sh --platform=flutter --project=mobile-talenta
+# Install into a downstream project (run from the project root; auto-detects platform)
+scripts/install-plugin.sh          # flags: --platform=<id> --project=<id> --local --dry-run (ids: cipherpol.json)
 
 # Test a built plugin locally
 claude --plugin-dir dist/plugins/cipherpol-aegis

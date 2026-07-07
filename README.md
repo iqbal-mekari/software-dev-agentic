@@ -14,7 +14,7 @@ Agents are organized into **personas** — coherent workflow groups (developer, 
 
 Platform-specific knowledge lives in the **KMS** (ChromaDB-backed MCP server, `cipherpol-8`). Agents query `kms_list` → `kms_query` at runtime, scoped to the project's platform. Project-specific context (feature inventory, deviations, API endpoints) is seeded per project via the `kms_upsert` MCP tool (see [Setup, step 5](#5-seed-project-knowledge)).
 
-Platform is declared once in `settings.local.json` (`CIPHERPOL_PLATFORM`) and cross-checked against `CLAUDE.md`. Agents resolve it automatically — no per-platform plugin needed.
+Platform is declared once in the project's committed `.claude/settings.json` (`CIPHERPOL_PLATFORM`, written by the installer — use `--local` for a personal, gitignored override in `.claude/settings.local.json`) and cross-checked against `CLAUDE.md`. Agents resolve it automatically — no per-platform plugin needed.
 
 ---
 
@@ -42,7 +42,14 @@ claude plugin marketplace add hndhr/software-dev-agentic
 
 ### 2. Enable plugins and configure env
 
-Written by the installer. Edit manually to override any value. Use `.claude/settings.json` to share with the team or `.claude/settings.local.json` to keep it personal (gitignored).
+Easiest path — run the installer from the target project root (it does steps 1–2 and 4's prerequisites for you):
+
+```bash
+<path-to>/software-dev-agentic/scripts/install-plugin.sh                       # auto-detects platform from codebase markers
+<path-to>/software-dev-agentic/scripts/install-plugin.sh --platform=ios-swift # explicit; --local for a personal override; --dry-run to preview
+```
+
+The installer writes the committed, team-shared `.claude/settings.json` by default — teammates inherit the config on repo trust. Use `--local` to write `.claude/settings.local.json` (personal, gitignored) instead. Edit manually to override any value:
 
 ```json
 {
@@ -63,7 +70,7 @@ Written by the installer. Edit manually to override any value. Use `.claude/sett
 
 | Key | Values | Purpose |
 |---|---|---|
-| `CIPHERPOL_PLATFORM` | `flutter` · `ios-swift` · `android-kotlin` · `web-nextjs` | KMS scope for platform knowledge queries |
+| `CIPHERPOL_PLATFORM` | kms_id: `flutter` · `ios` · `android` · `web` | KMS scope for platform knowledge queries. Note: `--platform=` takes the platform *id* (`ios-swift`, `android-kotlin`, `web-nextjs`); the installer maps id → kms_id via `cipherpol.json` and writes the kms_id here |
 | `CIPHERPOL_PROJECT` | `mobile-talenta` · `talenta-ios` · `talenta-mobile-android` · `flex-mobile` · `jurnal` · `qontak-crm` · `qontak-chat` · any string | KMS scope for project-specific knowledge |
 | `skillListingBudgetFraction` | `0.03` (recommended) | Fraction of context budget reserved for skill listing |
 
@@ -355,6 +362,8 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full repo map, workflow, and ho
 .claude/agentic-state/
 .claude/settings.local.json
 ```
+
+`install-plugin.sh` adds both entries automatically.
 
 ---
 
