@@ -22,7 +22,7 @@ grep -E "^\*\*(Platform|Project):\*\*" CLAUDE.md 2>/dev/null
 ```
 
 Determine:
-- `PLATFORM` — from `$CIPHERPOL_PLATFORM`; fallback to CLAUDE.md `**Platform:**`
+- `PLATFORM` — from `$CIPHERPOL_PLATFORM`; fallback to CLAUDE.md `**Platform:**`; final fallback to codebase markers (run the `aegis-detect-platform` procedure, step 3)
 - `PROJECT` — from `$CIPHERPOL_PROJECT`; fallback to CLAUDE.md `**Project:**`; fallback to `basename $(pwd)`
 - `THINKER_MODEL` — from `$CIPHERPOL_THINKER_MODEL`; if unset or any value other than `cost-saving`, treat as `optimized` (default)
 
@@ -40,11 +40,14 @@ Check for `cipherpol-aegis` and `cipherpol-8` in the output. Note versions.
 Also detect the active KMS server path and its version:
 
 ```bash
-# Resolve which cipherpol-8 version the MCP server is actually running from
-cat ~/.claude/settings.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('mcpServers',{}).get('kms',{}).get('args',[''])[1])" 2>/dev/null || true
+# cp8 registration: project scope first (.mcp.json), then user scope (~/.claude.json)
+cat .mcp.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('mcpServers',{}).get('cp8',{}).get('args',['',''])[1])" 2>/dev/null || true
+cat ~/.claude.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('mcpServers',{}).get('cp8',{}).get('args',['',''])[1])" 2>/dev/null || true
 # Find the latest cached version on disk
 ls ~/.claude/plugins/cache/cipherpol/cipherpol-8/ 2>/dev/null | sort -t. -k1,1n -k2,2n -k3,3n | tail -1
 ```
+
+The `cp8` launcher is version-agnostic — it resolves the latest cached version at start, so "running from" is the cache root. If neither file has `mcpServers.cp8`, flag `✗ not registered`.
 
 The MCP server may be running a different version than what `claude plugin list` reports if the session was not restarted after an update. Flag a mismatch.
 
@@ -86,7 +89,7 @@ CipherPol Status
 
 Context
 ───────────────────────────────────────────────────────
-Platform       {PLATFORM} (kms_id)   source: {env | CLAUDE.md | inferred}
+Platform       {PLATFORM} (kms_id)   source: {env | CLAUDE.md | detected (markers)}
 Project        {PROJECT}              source: {env | CLAUDE.md | dirname}
 Thinker model  {THINKER_MODEL}        (opus planners/strategists | sonnet if cost-saving)
 ⚠ conflict: CIPHERPOL_PLATFORM=flutter but CLAUDE.md says ios  ← only if mismatch
@@ -130,5 +133,5 @@ Project snapshot — {PROJECT}
 **KMS OFFLINE block:**
 ```
 KMS: OFFLINE
-  kms_info tool unavailable. Ensure mcpServers.kms is configured in ~/.claude/settings.json and restart Claude Code.
+  kms_info tool unavailable. Ensure mcpServers.cp8 is configured in .mcp.json (project) or ~/.claude.json (user) and restart Claude Code.
 ```

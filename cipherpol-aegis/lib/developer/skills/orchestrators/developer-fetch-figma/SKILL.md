@@ -3,7 +3,7 @@ name: developer-fetch-figma
 description: Explicit Figma-fetch entry point — run ONLY when the user directly asks to fetch Figma frames, or when invoked by /developer-plan-feature or /developer-breakdown-requirement. Do NOT auto-trigger from incidental Figma links or mentions of a design. Fetches frames via Figma MCP, groups them by visual structure, optionally aligns UI Stacks to the design system, and outputs a figma_fetch_dir that downstream skills can reuse to skip re-fetching.
 user-invocable: true
 disable-model-invocation: false
-allowed-tools: Agent, AskUserQuestion, Bash
+allowed-tools: Agent, AskUserQuestion, Bash, Glob
 ---
 
 ## Routing Contract
@@ -16,13 +16,9 @@ Never read source files, fetch URLs, or write code. All work is delegated to `de
 
 ## Step 0 — Classify Inputs
 
-**First action — always run this Bash before anything else:**
+**First action — run the `aegis-detect-platform` procedure** and take `platform=` from its output (tier 1 is the `$CIPHERPOL_PLATFORM` env var; it falls back to the CLAUDE.md managed section, then codebase markers).
 
-```bash
-echo "${CIPHERPOL_PLATFORM:-}"
-```
-
-If the output is `flutter`, `ios`, or `web` → set `platform` from it immediately. Do not ask the user about platform in Step 1.
+If it resolves a platform (`flutter`, `ios`, `android`, `web`) → set `platform` from it immediately. Do not ask the user about platform in Step 1.
 
 Then parse formal arguments on the invocation line:
 
