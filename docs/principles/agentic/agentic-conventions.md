@@ -38,19 +38,18 @@ The sections below define each component in detail.
 
 ## Component Types
 
-> For the concrete directory layout referenced below (`lib/core/<persona>/`, `lib/core/aegis/`, `.claude/`, etc.), see [agentic-directory-structure.md](agentic-directory-structure.md).
+> For the concrete directory layout referenced below (`cipherpol-aegis/lib/<persona>/`, `cipherpol-aegis/lib/aegis/`, `.claude/`, etc.), see [agentic-directory-structure.md](agentic-directory-structure.md).
 
 ### Persona
 
 A named group of related agents serving a coherent workflow.
 
 Requirements:
-- Lives in `lib/core/<persona>/agents/`
+- Lives in `cipherpol-aegis/lib/<persona>/agents/`
 - Has at least one worker or strategist
 - Agents within the group relate to and can depend on each other
-- Requires a `.pkg` file for selective installation
 
-Shipped to all downstream projects via plugin. Current personas: `developer`, `debugger`, `tracker`, `auditor`.
+Shipped to all downstream projects via plugin. Current personas: `aegis`, `developer`, `qa`.
 
 **Persona → SDLC role mapping:**
 
@@ -100,8 +99,7 @@ Sub-planners are all leaf agents: they explore, report, and return. No further s
 
 | Scope | Location | Ships downstream? |
 |---|---|---|
-| **Persona agent** | `lib/core/<persona>/agents/` | Yes — all platforms |
-| **Platform agent** | `lib/platforms/<platform>/agents/` | Yes — matching platform only |
+| **Persona agent** | `cipherpol-aegis/lib/<persona>/agents/` | Yes — all platforms |
 
 > Persona agents must be platform-agnostic (Critical per P6). The body must not contain:
 > - Hardcoded platform paths: `src/domain/`, `src/data/`, `Talenta/Module/`, `lib/`, `app/`
@@ -137,9 +135,7 @@ Sub-planners are all leaf agents: they explore, report, and return. No further s
 
 | Scope | Location | Ships downstream? |
 |---|---|---|
-| **Toolkit skill** | `lib/core/<persona>/skills/{orchestrators,procedures}/` | Yes — all platforms. Platform-agnostic, intended for use in downstream projects. |
-| **Platform-contract skill** | `lib/platforms/<platform>/skills/contract/` | Yes — matching platform. Same name across all platforms; each implements for its syntax — called by persona workers. Bundled flat as `<name>/SKILL.md` in the plugin. |
-| **Platform-only skill** | `lib/platforms/<platform>/skills/` (flat) | Yes — matching platform only. Called by platform agents. |
+| **Toolkit skill** | `cipherpol-aegis/lib/<persona>/skills/{orchestrators,procedures}/` | Yes — all platforms. Platform-agnostic, intended for use in downstream projects. |
 | **Repo skill** | `.claude/skills/` | No — internal tooling only. Used by this repo's internal agents; never bundled into downstream plugins. |
 
 > "Core-dependency skill" refers to platform-contract skills — skills all platforms must implement under the same name (`developer-domain-create-entity`, `developer-data-create-mapper`, etc.).
@@ -156,7 +152,7 @@ Not all combinations are meaningful. Use this as the decision gate when adding a
 | Project | ✓ | ✓ |
 | Repo | ✓ | ✓ |
 
-> **Toolkit O-skills** are user-facing entry points (`developer-build-feature`, `debugger-debug`). **Toolkit P-skills** are platform-agnostic procedures called by agents — they come in two flavors: persona-scoped (`lib/core/<persona>/skills/procedures/`, e.g. `developer-pres-resolve-design`) and cross-persona shared (`lib/core/aegis/skills/procedures/`, e.g. `shared-kms-retrieve`, `detect-platform`). Platform-contract skills are always Type P — called by workers programmatically, never by users directly.
+> **Toolkit O-skills** are user-facing entry points (`developer-build-feature`, `debugger-debug`). **Toolkit P-skills** are platform-agnostic procedures called by agents — they come in two flavors: persona-scoped (`cipherpol-aegis/lib/<persona>/skills/procedures/`, e.g. `developer-pres-resolve-design`) and cross-persona shared (`cipherpol-aegis/lib/aegis/skills/procedures/`, e.g. `shared-kms-retrieve`, `detect-platform`). Platform-contract skills are always Type P — called by workers programmatically, never by users directly.
 
 ---
 
@@ -168,17 +164,17 @@ Not all combinations are meaningful. Use this as the decision gate when adding a
 
 | Scope | Location | Ships downstream? |
 |---|---|---|
-| **Platform-base knowledge** | `kms/knowledge-sources/engineering/{platform}-*.md` | Yes — via pre-seeded ChromaDB bundled in plugin. Theory + definition + code pattern per node. Shared across all projects on that platform. |
-| **Project knowledge** | `kms/knowledge-sources/projects/{name}/` | Yes — via pre-seeded ChromaDB. Project-specific deviations only — created only when real divergence exists. |
+| **Platform-base knowledge** | `cipherpol-8-kms/knowledge-sources/engineering/{platform}-*.md` | Yes — via pre-seeded ChromaDB bundled in plugin. Theory + definition + code pattern per node. Shared across all projects on that platform. |
+| **Project knowledge** | `cipherpol-8-kms/knowledge-sources/projects/{name}/` | Yes — via pre-seeded ChromaDB. Project-specific deviations only — created only when real divergence exists. |
 
-#### Reference (lib/core)
+#### Reference (cipherpol-aegis/lib)
 
 | Scope | Location | Ships downstream? |
 |---|---|---|
-| **Shared reference** | `lib/core/aegis/reference/` | Yes — all personas, all platforms. Cross-cutting facts/contracts shared by multiple agents. Flat by default; use a topic subfolder only when multiple related docs warrant grouping (e.g. `saturn-jaygarcia/plan-format.md`). Bundled to `reference/shared/` in the plugin. |
-| **Persona reference** | `lib/core/<persona>/reference/` | Yes — all platforms. Flat — no topic subfolders. Contains `<name>-catalog.md` (queryable symbol/component inventory — agents `symbol-query` these, never load in full) and cross-agent schema/contract docs (e.g. `plan-format.md`, `findings-format.md`). Bundled flat to `reference/<persona>/` in the plugin. |
+| **Shared reference** | `cipherpol-aegis/lib/aegis/reference/` | Yes — all personas, all platforms. Cross-cutting facts/contracts shared by multiple agents. Flat by default; use a topic subfolder only when multiple related docs warrant grouping (e.g. `saturn-jaygarcia/plan-format.md`). Bundled to `reference/shared/` in the plugin. |
+| **Persona reference** | `cipherpol-aegis/lib/<persona>/reference/` | Yes — all platforms. Flat — no topic subfolders. Contains `<name>-catalog.md` (queryable symbol/component inventory — agents `symbol-query` these, never load in full) and cross-agent schema/contract docs (e.g. `plan-format.md`, `findings-format.md`). Bundled flat to `reference/<persona>/` in the plugin. |
 
-> **Runtime path from agent body:** `copy_reference` (in `scripts/plugin-lib.sh`) bundles `lib/core/<persona>/reference/**` (including `lib/core/aegis/reference/`) into `dist/plugins/<name>/reference/<persona-or-shared>/**` at build time, preserving whatever structure exists under each `reference/` dir — flat for persona reference, topic-grouped for shared reference. Agents must reference these docs as `$CLAUDE_PLUGIN_ROOT/reference/<persona-or-shared>/<path>` — never `.claude/reference/...` (that path resolves against the downstream project root, not the plugin cache).
+> **Runtime path from agent body:** `copy_reference` (in `scripts/plugin-lib.sh`) bundles `cipherpol-aegis/lib/<persona>/reference/**` (including `cipherpol-aegis/lib/aegis/reference/`) into `dist/plugins/<name>/reference/<persona-or-shared>/**` at build time, preserving whatever structure exists under each `reference/` dir — flat for persona reference, topic-grouped for shared reference. Agents must reference these docs as `$CLAUDE_PLUGIN_ROOT/reference/<persona-or-shared>/<path>` — never `.claude/reference/...` (that path resolves against the downstream project root, not the plugin cache).
 
 ---
 
@@ -291,7 +287,7 @@ Decision tree — apply in order when deciding what to add:
 
 **Strategist** — coordinates multiple workers across phases. Never writes files directly — all writes go through workers. Has `agents:` frontmatter field.
 
-**New Persona** — multiple related agents forming a coherent new workflow category not covered by existing personas (`developer`, `debugger`, `auditor`, `installer`). Requires: new subdirectory + `.pkg` file + at least one worker or strategist.
+**New Persona** — multiple related agents forming a coherent new workflow category not covered by existing personas (`aegis`, `developer`, `qa`). Requires: new subdirectory + at least one worker or strategist.
 
 ---
 
@@ -430,7 +426,7 @@ Agents load their procedure skills at startup via the `skills` field — full sk
 
 **Extract identical workflow steps to a procedure skill:**
 
-When the same procedural sequence appears verbatim (or near-verbatim) across multiple agent bodies, extract it to a P-skill and have each agent declare params instead of embedding steps. Scope the skill to the narrowest location that covers all callers: persona-scoped (`lib/core/<persona>/skills/procedures/`) if all callers are in one persona; shared (`lib/core/aegis/skills/procedures/`) if callers span personas. The skill owns the protocol; the agent owns the params.
+When the same procedural sequence appears verbatim (or near-verbatim) across multiple agent bodies, extract it to a P-skill and have each agent declare params instead of embedding steps. Scope the skill to the narrowest location that covers all callers: persona-scoped (`cipherpol-aegis/lib/<persona>/skills/procedures/`) if all callers are in one persona; shared (`cipherpol-aegis/lib/aegis/skills/procedures/`) if callers span personas. The skill owns the protocol; the agent owns the params.
 
 This applies to any repeated sequence — not just artifact creation. Common candidates: retrieval protocols, validation tails, output formatting steps.
 
@@ -455,7 +451,7 @@ Any agent with `AskUserQuestion` in its `tools` that reaches a confirm/decision 
 
 ## Reference Authoring Rules
 
-> See [Reference vs Knowledge](agentic-design-principles.md#reference-vs-knowledge) — these rules govern Reference (`lib/core/*/reference/`), not KMS-managed Knowledge.
+> See [Reference vs Knowledge](agentic-design-principles.md#reference-vs-knowledge) — these rules govern Reference (`cipherpol-aegis/lib/*/reference/`), not KMS-managed Knowledge.
 
 **Three-tier structure:**
 
@@ -463,7 +459,7 @@ Any agent with `AskUserQuestion` in its `tools` that reaches a confirm/decision 
 |---|---|---|
 | 1 | `CLAUDE.md` | Universal rules applying to every task — naming, principles, build command. ~1 page max |
 | 2 | Agent body | Decision logic for that agent only — what to do, when to do it |
-| 3 | `kms/knowledge-sources/` | Shared pattern knowledge — theory, definitions, code patterns. Loaded via `kms_list` → `kms_fetch`/`kms_query`. |
+| 3 | `cipherpol-8-kms/knowledge-sources/` | Shared pattern knowledge — theory, definitions, code patterns. Loaded via `kms_list` → `kms_fetch`/`kms_query`. |
 
 > Folder structure for reference docs: see [repo-structure.md](../repo-structure.md).
 
@@ -477,14 +473,14 @@ All KMS terms (`scope`, `platform`, `project`, `discipline`, `artifact`, `topic`
 
 | Level | Example | Location |
 |---|---|---|
-| Platform-base | `# Domain` / `## Use Case` | `kms/knowledge-sources/platform/flutter/engineering/standard-architecture/standard-architecture.md` |
-| Project-specific | `# Time Management` / `## Clock In/Out` | `kms/knowledge-sources/projects/mobile-talenta/feature-inventory/feature-inventory.md` |
+| Platform-base | `# Domain` / `## Use Case` | `cipherpol-8-kms/knowledge-sources/platform/flutter/engineering/standard-architecture/standard-architecture.md` |
+| Project-specific | `# Time Management` / `## Clock In/Out` | `cipherpol-8-kms/knowledge-sources/projects/mobile-talenta/feature-inventory/feature-inventory.md` |
 | Pattern node | `use_case` under `topic=domain` | Stored in ChromaDB with `discipline`, `artifact`, `topic`, `pattern` metadata |
-| Catalog file | queryable symbol/component inventory | `lib/core/<persona>/reference/<name>-catalog.md` |
+| Catalog file | queryable symbol/component inventory | `cipherpol-aegis/lib/<persona>/reference/<name>-catalog.md` |
 
 **Agent knowledge loading — canonical flow (always both KMS + codebase):**
 
-Agents follow the `shared-kms-retrieve` skill protocol (`lib/core/aegis/skills/procedures/shared-kms-retrieve/SKILL.md`). The skill owns the four-step protocol; agents declare only their params (`discipline`, `platform`, `artifact`, `topic`, `project`, `project_artifacts`, `codebase_grep`). Call it once per knowledge domain; call it twice for two disciplines.
+Agents follow the `shared-kms-retrieve` skill protocol (`cipherpol-aegis/lib/aegis/skills/procedures/shared-kms-retrieve/SKILL.md`). The skill owns the four-step protocol; agents declare only their params (`discipline`, `platform`, `artifact`, `topic`, `project`, `project_artifacts`, `codebase_grep`). Call it once per knowledge domain; call it twice for two disciplines.
 
 The four steps the skill executes:
 1. `kms_list(platform, discipline[, artifact, topic])` → scoped TOC; agent reasons over rows to identify needed patterns
@@ -545,12 +541,10 @@ One concept = one pattern key, everywhere. When adding a new node to the KMS, ch
 |---|---|
 | New CLEAN-layer behaviour, same on all platforms | Core worker |
 | New orchestration flow, same on all platforms | Core strategist |
-| New code generation pattern for one platform | Platform-contract skill (same name, platform implements) → `lib/platforms/<platform>/skills/contract/` |
-| Procedural sequence reused across multiple agents, platform-agnostic | Shared toolkit P-skill → `lib/core/aegis/skills/procedures/<name>/SKILL.md` (e.g. `shared-kms-retrieve`) |
-| Procedural sequence reused within one persona only | Persona toolkit P-skill → `lib/core/<persona>/skills/procedures/<name>/SKILL.md` (e.g. `developer-validate-artifact-output`) |
-| Workflow too platform-specific for any core agent | Platform agent + platform skill → `lib/platforms/<platform>/skills/` (flat) |
-| Architecture pattern knowledge (any topic) | `kms/knowledge-sources/engineering/{platform}-*.md` — theory + definition + code pattern per `##` section, seeded as KMS nodes. Project-specific deviations in `kms/knowledge-sources/projects/{name}/` |
-| Queryable symbol/component inventory | `lib/core/<persona>/reference/<name>-catalog.md` — `### Symbol` entries; agents `symbol-query` by name directly |
+| Procedural sequence reused across multiple agents, platform-agnostic | Shared toolkit P-skill → `cipherpol-aegis/lib/aegis/skills/procedures/<name>/SKILL.md` (e.g. `shared-kms-retrieve`) |
+| Procedural sequence reused within one persona only | Persona toolkit P-skill → `cipherpol-aegis/lib/<persona>/skills/procedures/<name>/SKILL.md` (e.g. `developer-validate-artifact-output`) |
+| Architecture pattern knowledge (any topic) | `cipherpol-8-kms/knowledge-sources/engineering/{platform}-*.md` — theory + definition + code pattern per `##` section, seeded as KMS nodes. Project-specific deviations in `cipherpol-8-kms/knowledge-sources/projects/{name}/` |
+| Queryable symbol/component inventory | `cipherpol-aegis/lib/<persona>/reference/<name>-catalog.md` — `### Symbol` entries; agents `symbol-query` by name directly |
 
 **Planner vs Worker — when to use which:**
 

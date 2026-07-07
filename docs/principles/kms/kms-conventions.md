@@ -9,11 +9,11 @@ Path conventions, chunk strategy, metadata schema, discipline vocabulary, and re
 
 ---
 
-## `kms/knowledge-sources/` — Path Conventions
+## `cipherpol-8-kms/knowledge-sources/` — Path Conventions
 
 Raw documents live here — any format (`.md`, `.txt`), any origin. Engineers drop files in the right location; the seed runner derives all metadata from the path automatically.
 
-> For the directory tree (what's actually under `knowledge-sources/`, and the rest of `kms/`), see [kms-directory-structure.md](kms-directory-structure.md).
+> For the directory tree (what's actually under `knowledge-sources/`, and the rest of `cipherpol-8-kms/`), see [kms-directory-structure.md](kms-directory-structure.md).
 
 Four path segments map directly to metadata fields (3-level — the `area` segment was removed 2026-07-03). Three top-level buckets mirror the cascade tiers — three path conventions:
 
@@ -99,7 +99,7 @@ last_scanned_local_path: null
 
 **Why `subtopic` is part of the node `id`:** two different `##` subtopics under the same `#` topic can each contain a `### Code Pattern` — without `subtopic` in the `id`, both would collide on `(topic, pattern)` and the second upsert would silently overwrite the first.
 
-**Consequence for authoring:** if a `##` section contains `###` headings, each `###` heading must be individually self-contained and retrievable — the same self-containment rule as before, now applied at the `###` level (see R5 in [kms-knowledge-source-rules.md](../../../kms/docs/kms-knowledge-source-rules.md)). `####`+ headings remain unchunked content within whichever `###` (or `##`, if it has no `###` children) node they fall under. Content between a `##` heading and its first `###` child is discarded — if that intro material needs to be retrievable, give it its own `###` section.
+**Consequence for authoring:** if a `##` section contains `###` headings, each `###` heading must be individually self-contained and retrievable — the same self-containment rule as before, now applied at the `###` level (see R5 in [kms-knowledge-source-rules.md](../../../cipherpol-8-kms/docs/kms-knowledge-source-rules.md)). `####`+ headings remain unchunked content within whichever `###` (or `##`, if it has no `###` children) node they fall under. Content between a `##` heading and its first `###` child is discarded — if that intro material needs to be retrievable, give it its own `###` section.
 
 **Content hash** is computed per node after chunking, not per-file. Only nodes that changed are re-upserted on the next seed run.
 
@@ -136,7 +136,7 @@ last_scanned_local_path: null
 
 ### Platform-tier doc — no `###` children
 
-File: `kms/knowledge-sources/platform/flutter/engineering/core/standard-architecture.md`
+File: `cipherpol-8-kms/knowledge-sources/platform/flutter/engineering/core/standard-architecture.md`
 
 ```markdown
 # Domain
@@ -156,7 +156,7 @@ File: `kms/knowledge-sources/platform/flutter/engineering/core/standard-architec
 
 ### Platform-tier doc — with `###` children
 
-File: `kms/knowledge-sources/platform/flutter/engineering/core/standard-architecture.md`
+File: `cipherpol-8-kms/knowledge-sources/platform/flutter/engineering/core/standard-architecture.md`
 
 ```markdown
 # Domain
@@ -180,7 +180,7 @@ Two separate nodes are produced from this `##` section:
 
 ### Design-system catalog doc
 
-File: `kms/knowledge-sources/platform/flutter/design/design-system/mekari-pixel.md`
+File: `cipherpol-8-kms/knowledge-sources/platform/flutter/design/design-system/mekari-pixel.md`
 
 ```markdown
 # Atoms
@@ -200,7 +200,7 @@ File: `kms/knowledge-sources/platform/flutter/design/design-system/mekari-pixel.
 
 ### Project-tier doc
 
-File: `kms/knowledge-sources/projects/mobile-talenta/core/feature-inventory.md`, with `repo.yaml: { name: mobile-talenta, platform: flutter }`
+File: `cipherpol-8-kms/knowledge-sources/projects/mobile-talenta/core/feature-inventory.md`, with `repo.yaml: { name: mobile-talenta, platform: flutter }`
 
 ```markdown
 # Time Management
@@ -221,7 +221,7 @@ File: `kms/knowledge-sources/projects/mobile-talenta/core/feature-inventory.md`,
 
 ### Universal-tier doc
 
-File: `kms/knowledge-sources/universal/agile/core/sprint-ceremonies.md`
+File: `cipherpol-8-kms/knowledge-sources/universal/agile/core/sprint-ceremonies.md`
 
 ```markdown
 # Planning
@@ -327,13 +327,13 @@ Once `kms_list` returns a TOC small enough to read every `(topic, subtopic, patt
 - `subtopic` = slug of the parent `##` group (or `pattern` if there is no `##`/`###` split — this is the default when `subtopic` is omitted)
 - `pattern` = snake_case slug of the canonical concept name — equivalent to a `###` heading if the content has a `##` parent, else a `##` heading
 
-See [kms-knowledge-source-rules.md](../../../kms/docs/kms-knowledge-source-rules.md) for full authoring rules.
+See [kms-knowledge-source-rules.md](../../../cipherpol-8-kms/docs/kms-knowledge-source-rules.md) for full authoring rules.
 
 ---
 
 ## Known Inconsistencies
 
-`kms/domain/schema.py` defines `PROJECT_VALUES = ["talenta", "jurnal", "qontak-crm", "qontak-chat"]`, but no code references this constant, and it doesn't match actual project folder names under `kms/knowledge-sources/projects/` (`mobile-talenta`, `talenta-ios`, `talenta-mobile-android`, `flex-mobile`). `project` values are sourced from `repo.yaml: name` in practice, not from an enum. Treat `PROJECT_VALUES` as stale/unused — candidate for removal in a future cleanup.
+`cipherpol-8-kms/domain/schema.py` defines `PROJECT_VALUES = ["talenta", "jurnal", "qontak-crm", "qontak-chat"]`, but no code references this constant, and it doesn't match actual project folder names under `cipherpol-8-kms/knowledge-sources/projects/` (`mobile-talenta`, `talenta-ios`, `talenta-mobile-android`, `flex-mobile`). `project` values are sourced from `repo.yaml: name` in practice, not from an enum. Treat `PROJECT_VALUES` as stale/unused — candidate for removal in a future cleanup.
 
 ---
 

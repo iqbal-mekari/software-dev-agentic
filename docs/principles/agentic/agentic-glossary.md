@@ -15,18 +15,18 @@ Short, one-line definitions for terms coined — or given a project-specific mea
 | **CipherPol** | The name of this whole multi-platform agentic toolkit (this repo, `software-dev-agentic`). |
 | **cipherpol-aegis** | The plugin that ships all agents and skills (all personas) to downstream projects. |
 | **cipherpol-8** | The plugin that ships the KMS MCP server (`cp8`) and pre-seeded ChromaDB. |
-| **Module** | A top-level sub-project within this repo, each with its own concerns and lifecycle — currently `kms/` (knowledge management) and `lib/` (agents, skills, personas). |
-| **Plugin** | A distributable unit built from `lib/plugins/*/build.sh` and published to the Marketplace — currently `cipherpol-aegis` (agents + skills) and `cipherpol-8` (KMS server + ChromaDB). |
+| **Module** | A top-level sub-project within this repo, each with its own concerns and lifecycle — currently `cipherpol-aegis/` (agents, skills, personas), `cipherpol-8-kms/` (knowledge management), and `cipherpol-9/` (generic plan-then-build orchestration). |
+| **Plugin** | A distributable unit built from `<module>/plugin/build.sh` and published to the Marketplace — currently `cipherpol-aegis` (agents + skills), `cipherpol-8` (KMS server + ChromaDB), and `cipherpol-9` (generic plan-then-build). |
 | **Marketplace** | The Claude Code plugin marketplace (`hndhr/software-dev-agentic`) that this repo's Plugins are published to for downstream installation. |
-| **Persona** | A named group of related agents serving one coherent workflow (e.g. `developer`, `debugger`, `auditor`, `qa`). Maps to a real-world SDLC role. |
+| **Persona** | A named group of related agents serving one coherent workflow (`aegis`, `developer`, `qa`). Maps to a real-world SDLC role. |
 | **Strategist** | A pure-reasoning agent. Decides what to do and returns a `Decision:` block — never spawns agents or writes source files itself. |
 | **Planner** | A read-only explorer agent scoped to one CLEAN layer. Returns structured findings, including `### Impact Recommendations`. |
 | **Worker** | An agent that executes a plan and writes source files — regardless of its specific role label (`writer`, `feature-worker`, etc.). |
 | **Orchestrator Skill (Type O)** | The user-facing entry skill for a persona. Routes resume-vs-new, pre-loads context from disk, spawns agents, owns the convergence loop and approval gate. |
 | **Procedure Skill (Type P)** | A thin (~10–30 line), agent-only, create-only skill. No routing or decision logic. Called by workers, never by users. |
 | **Trigger Skill** | The Type O skill that is a persona's *only* supported entry path. A persona without one is incomplete. |
-| **Reference** | Extracted formats, contracts, and templates reused across agents/skills (`lib/core/*/reference/`). File-addressable, platform-agnostic, never embedded inline. |
-| **Knowledge** | Documentation, theory, and conventions stored in KMS (`kms/knowledge-sources/`), retrieved via `kms_list`/`kms_fetch`/`kms_query`. Distinct from Reference — see [Reference vs Knowledge](agentic-design-principles.md#reference-vs-knowledge). |
+| **Reference** | Extracted formats, contracts, and templates reused across agents/skills (`cipherpol-aegis/lib/<persona>/reference/`). File-addressable, platform-agnostic, never embedded inline. |
+| **Knowledge** | Documentation, theory, and conventions stored in KMS (`cipherpol-8-kms/knowledge-sources/`), retrieved via `kms_list`/`kms_fetch`/`kms_query`. Distinct from Reference — see [Reference vs Knowledge](agentic-design-principles.md#reference-vs-knowledge). |
 | **Decision block** | The structured output a strategist returns to its calling skill — `Decision: spawn-planners`, `Decision: converged`, `Decision: spawn-worker`, `Decision: blocked`. |
 | **Convergence loop** | The skill-owned loop: spawn agents → collect Decision block → spawn again — until the strategist signals `converged`. |
 | **Transparent Steering** | A pattern where agents surface their reasoning alongside results at two boundaries: (1) **Input** — questions one at a time, approach options, section-by-section approval before agents run; (2) **Output** — findings + reasoning shown at every gate so the user can redirect precisely. The convergence gate is both simultaneously — it validates round N's output and shapes round N+1's input. Core rule: surface reasoning, not just results. See [agentic-conventions.md — Supervised Interaction Pattern](agentic-conventions.md#building-an-orchestrator-skill). |

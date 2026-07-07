@@ -11,7 +11,7 @@ A ChromaDB-backed knowledge store shipped inside the Claude Code plugin. Agents 
 
 ## Design Goals
 
-1. **Drop-in knowledge** — drop any doc into `knowledge-sources/` and the system derives its facets. As of the [2026-07-03 redesign](../../initiatives/2026-07-03-kms-knowledge-management-redesign.md), facets are **frontmatter-authoritative with path as fallback**: a value in the file's YAML frontmatter wins, the directory path fills the rest, and invalid facet values are reported and skipped (not silently mis-seeded). New facets `layer` (per-agent scoping) and `owner` (curated/extracted) join the set. The path → metadata mapping is the **Knowledge Path Structure**, defined in [kms-conventions.md](kms-conventions.md#kmsknowledge-sources--path-conventions)
+1. **Drop-in knowledge** — drop any doc into `knowledge-sources/` and the system derives its facets. As of the [2026-07-03 redesign](../../initiatives/2026-07-03-kms-knowledge-management-redesign.md), facets are **frontmatter-authoritative with path as fallback**: a value in the file's YAML frontmatter wins, the directory path fills the rest, and invalid facet values are reported and skipped (not silently mis-seeded). New facets `layer` (per-agent scoping) and `owner` (curated/extracted) join the set. The path → metadata mapping is the **Knowledge Path Structure**, defined in [kms-conventions.md](kms-conventions.md#cipherpol-8-kmsknowledge-sources--path-conventions)
 2. **Cascade by specificity** — project overrides platform overrides universal; agents always get the most relevant knowledge
 3. **Section ownership** — each source owns specific sections of a node; no source can corrupt another's contribution
 4. **Resilient seeding** — unavailable sources are skipped silently; existing knowledge is never removed by a failed seed
@@ -62,7 +62,7 @@ The **Knowledge Path** — the ordered tuple `scope → platform/project → dis
 
 This means: **a file with the right frontmatter (or in the right location) is sufficient to define a knowledge node** — no registration, no config. Frontmatter is authoritative; the directory structure is a browsable fallback; the DB schema is its stored form; the seeder is the translator between them.
 
-### 5. `kms/domain/schema.py` is the single vocabulary contract
+### 5. `cipherpol-8-kms/domain/schema.py` is the single vocabulary contract
 
 All allowed values for `scope`, `platform`, `project`, `discipline`, `layer` (`LAYER_VALUES`), `owner` (`OWNER_VALUES`), `schema_version`, and field classifications (mandatory vs optional) live here. `artifact` is open-ended — no controlled enum. Seed runner, adapters, use cases, and agents all import from this file. Never hardcode vocabulary elsewhere.
 
@@ -85,7 +85,7 @@ MCP Server (application)
 
 - **Feature knowledge** (API contracts, data models, HLD) → Feature KMS (`librarian` persona, `docs/feature-docs/`)
 - **Agent/skill conventions** → `docs/principles/agentic/agentic-conventions.md`
-- **Raw knowledge documents** (the actual content) → `kms/knowledge-sources/`
+- **Raw knowledge documents** (the actual content) → `cipherpol-8-kms/knowledge-sources/`
 
 ---
 

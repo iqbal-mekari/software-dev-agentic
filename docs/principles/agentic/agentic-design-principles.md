@@ -58,12 +58,12 @@ Both terms describe persistent facts an agent loads — but via different mechan
 | | **Reference** | **Knowledge** |
 |---|---|---|
 | What | Extracted format, contract, or template reused across agents/skills | Documentation, theory, patterns, project/platform context |
-| Lives in | `lib/core/<persona>/reference/` (flat) or `lib/core/aegis/reference/<topic>/` (topic-grouped) | `kms/knowledge-sources/{universal,platform,projects}/` |
+| Lives in | `cipherpol-aegis/lib/<persona>/reference/` (flat) or `cipherpol-aegis/lib/aegis/reference/<topic>/` (topic-grouped) | `cipherpol-8-kms/knowledge-sources/{universal,platform,projects}/` |
 | Loaded via | `Read` in full (thin docs) or `symbol-query` (catalogs) | `kms_list` → `kms_fetch`/`kms_query` |
 | Ships as | Plugin-bundled files at `reference/<persona-or-shared>/...` | Pre-seeded ChromaDB |
 | Platform/project scope | Always agnostic | `scope=universal` is agnostic; `scope=platform`/`scope=project` are explicitly scoped |
 
-**Corollary:** agents and skills under `lib/core/` are platform- and project-agnostic by default (see [repo-structure.md](../repo-structure.md)). Anything platform- or project-specific that an agent needs is **Knowledge** and belongs in KMS — never folded into `lib/core/*/reference/`, which stays a pure format/contract layer.
+**Corollary:** agents and skills under `cipherpol-aegis/lib/` are platform- and project-agnostic by default (see [repo-structure.md](../repo-structure.md)). Anything platform- or project-specific that an agent needs is **Knowledge** and belongs in KMS — never folded into `cipherpol-aegis/lib/*/reference/`, which stays a pure format/contract layer.
 
 > **Catalog files** (`<name>-catalog.md`) are the one overlap: the catalog *format/schema* is Reference (shared, queryable structure), but its *populated content* is project-instance data — neither shared format nor KMS-managed theory.
 
@@ -157,12 +157,11 @@ Strategists are pure reasoning agents — they decide what to do and return stru
 - Return structured decision blocks (`Decision: spawn-planners`, `Decision: converged`, `Decision: spawn-worker`, `Decision: blocked`) — never spawn agents directly
 - Never write or edit source files — all writes go through agents spawned by the skill
 
-**Agent Scope — Core vs Platform-specific:**
+**Agent Scope:**
 
-Agents have a second axis — where they live and what they know.
+Agents are platform-agnostic by default — they live and are invoked the same way regardless of platform.
 
-- **Core** (`lib/core/<persona>/agents/`) — platform-agnostic. Work on any platform. Add here when the behaviour is identical across all platforms.
-- **Platform-specific** (`lib/platforms/<platform>/agents/`) — exist only when the workflow diverges enough from core to need its own agent. Examples: iOS `test-strategist` (knows `xcodebuild`), iOS `pr-review-worker` (knows Swift/UIKit conventions). Do not add a platform agent unless a core agent + platform skills cannot handle it.
+- **Core** (`cipherpol-aegis/lib/<persona>/agents/`) — platform-agnostic. Work on any platform. Add here when the behaviour is identical across all platforms.
 
 **DI at Skill Level:**
 
@@ -251,7 +250,7 @@ Agents load their procedure skills at startup via the `skills` field — full sk
 
 Downstream projects consume agents, skills, and reference docs as plugin-bundled files — they work as-is via the standard workflow.
 
-Pattern knowledge lives in `kms/knowledge-sources/` — agents load it via `kms_list` → `kms_query`; the structure is the contract, not grep offsets.
+Pattern knowledge lives in `cipherpol-8-kms/knowledge-sources/` — agents load it via `kms_list` → `kms_query`; the structure is the contract, not grep offsets.
 
 > Agentic stack model, component types, naming conventions, and orchestrator design checklist: see [agentic-conventions.md](agentic-conventions.md).
 
@@ -331,10 +330,9 @@ The agentic system enforces its own conventions through automated review — the
 | Safe destructive operations | Use hooks in `settings.json` for automated bash execution without model involvement |
 | Reusability | Same skill preloaded into multiple workers |
 | Maintainability | Update one skill → all workers get the update |
-| Multi-platform scalability | Add `lib/platforms/<platform>/skills/` — no agent changes |
-| Selective installation | Persona `.pkg` files |
+| Multi-platform scalability | Same worker, per-platform skill implementation (same skill name, different downstream implementation) — no agent changes |
 | Self-enforcing conventions | Internal arch-reviewer catches violations before downstream consumers |
-| Clear distributable boundary | `lib/` = ships downstream; everything outside = internal tooling |
+| Clear distributable boundary | each module's `lib/` (e.g. `cipherpol-aegis/lib/`) = ships downstream; everything outside = internal tooling |
 | Agent prompt quality | `prompt-debug-worker` surfaces ambiguous instructions when perf scores flag low D1–D7 |
 
 ---

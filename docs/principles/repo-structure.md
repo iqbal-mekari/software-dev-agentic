@@ -3,14 +3,15 @@
 
 ## Delivery Mechanism
 
-Distribution: **Claude Code Plugin** — two plugins ship from this repo.
+Distribution: **Claude Code Plugin** — three plugins ship from this repo.
 
 | Plugin | Contains | Installed by |
 |---|---|---|
 | `cipherpol-aegis` | Agents + skills (all personas) | `install-plugin.sh --platform=<id>` |
 | `cipherpol-8` | KMS MCP server (ChromaDB + knowledge) | `install-plugin.sh --platform=<id>` |
+| `cipherpol-9` | Generic plan-then-build orchestration (agent-agnostic) | `claude plugin install cipherpol-9@cipherpol` (not covered by `install-plugin.sh`) |
 
-Plugins are built from `lib/plugins/*/build.sh` via `scripts/build-plugin.sh` and published to the marketplace at `hndhr/software-dev-agentic`. Platform and project IDs are defined in `cipherpol.json`.
+Each plugin is built from its own `<module>/plugin/build.sh` (e.g. `cipherpol-aegis/plugin/build.sh`, `cipherpol-8-kms/plugin/build.sh`, `cipherpol-9/plugin/build.sh`) via `scripts/build-plugin.sh`, and published to the marketplace at `hndhr/software-dev-agentic`. Platform and project IDs are defined in `cipherpol.json`.
 
 `software-dev-agentic` is the single source of truth — agents, skills, and knowledge ship to downstream projects via the installed plugins. For the agent design principles that govern what goes into these files, see [agentic-design-principles.md](agentic/agentic-design-principles.md).
 
@@ -20,55 +21,70 @@ Plugins are built from `lib/plugins/*/build.sh` via `scripts/build-plugin.sh` an
 
 ```
 software-dev-agentic/
-  lib/
-    core/
-      developer/        ← developer persona
-        agents/
+  cipherpol-aegis/            ← agents + skills plugin module (all personas)
+    lib/
+      aegis/                  ← cross-cutting/utility persona
         skills/
-        hooks/
+          orchestrators/<name>/SKILL.md
+          procedures/<name>/SKILL.md
         reference/
-      debugger/         ← debugger persona
+      developer/              ← developer persona
         agents/
         skills/
+          orchestrators/<name>/SKILL.md
+          procedures/<name>/SKILL.md
         reference/
-      auditor/          ← auditor persona
+      qa/                     ← qa persona
         agents/
         skills/
-      qa/               ← qa persona
-        agents/
-        skills/
-      installer/        ← installer persona
-        skills/
-      shared/           ← cross-cutting agents + skills (kaku, lucci, perf, etc.)
-        agents/
-        skills/
+          orchestrators/<name>/SKILL.md
+          procedures/<name>/SKILL.md
         reference/
-    plugins/
-      cipherpol-aegis/
-        build.sh        ← assembles agents + skills from lib/core/
-        build.config.json
-      cipherpol-8/
-        build.sh        ← assembles KMS server + ChromaDB from kms/
-        build.config.json
-  kms/
-    knowledge-sources/  ← raw knowledge docs (universal/ + platform/ + projects/)
-    domain/             ← KMS domain layer (schema, entities, use cases)
-    data/               ← ChromaDB repository implementation
-    application/        ← MCP server (kms_list, kms_fetch, kms_query, kms_upsert)
-    db/                 ← local ChromaDB store (not committed)
-    sources.yaml        ← registered knowledge sources
-  .claude/
-    agents/             ← internal tooling agents (NOT bundled)
-    skills/             ← internal tooling skills (NOT bundled)
+    plugin/
+      build.sh                ← assembles agents + skills from cipherpol-aegis/lib/
+      build.config.json
+  cipherpol-8-kms/            ← KMS plugin module
+    knowledge-sources/        ← raw knowledge docs (_inbox/ + universal/ + platform/ + projects/)
+    domain/                   ← KMS domain layer (sources, use_cases)
+    data/                     ← ChromaDB repository implementation
+    application/              ← MCP server (kms_list, kms_fetch, kms_query, kms_upsert)
+    dashboard/                ← KMS dashboard
+    eval/                     ← evaluation harness
+    docs/                     ← KMS-internal docs (incl. kms-knowledge-source-rules.md)
+    scripts/
+    db/                       ← local ChromaDB store (not committed)
+    sources.yaml              ← registered knowledge sources
+    plugin/
+      build.sh                ← assembles KMS server + ChromaDB from cipherpol-8-kms/
+      build.config.json
+  cipherpol-9/                ← generic plan-then-build orchestration module
+    lib/
+      cp9/
+        agents/
+        skills/
+          orchestrators/<name>/SKILL.md
+        reference/
+    plugin/
+      build.sh                ← assembles agents + skills from cipherpol-9/lib/
+      build.config.json
+  .claude/                    ← this repo's own internal tooling
+    agents/                   ← internal tooling agents (NOT bundled)
+    skills/                   ← internal tooling skills (NOT bundled)
   scripts/
-    build-plugin.sh
-    install-plugin.sh
-    plugin-lib.sh
+    build-plugin.sh     ← builds one/all plugins (discovers via */plugin/build.sh)
+    install-plugin.sh   ← installs a built plugin into a downstream project
+    validate.sh         ← deterministic convention linter
+    setup-hooks.sh      ← installs validate.sh as a pre-commit hook
+    plugin-lib.sh       ← shared shell helpers
+  .claude-plugin/
+    marketplace.json    ← marketplace manifest listing all three plugins
   cipherpol.json        ← platform + project registry
   dist/plugins/         ← built plugin output (committed)
+  CONTRIBUTING.md        ← contributor entry point
+  VERSION                ← current release version
 ```
 
-**`lib/` boundary:** Everything under `lib/` bundles into plugins and ships downstream. Everything outside `lib/` is build/repo tooling — never bundled.
+**`lib/` boundary:** There is no single top-level `lib/`. Each plugin module owns its own `lib/` (`cipherpol-aegis/lib/`, `cipherpol-9/lib/`) or equivalent source tree (`cipherpol-8-kms/`), which bundles into that module's plugin and ships downstream. Everything outside a module's source tree (`scripts/`, `.claude/`, `dist/`, root config files) is build/repo tooling — never bundled.
 
 **`.claude/` boundary:** `.claude/agents/` and `.claude/skills/` are internal tooling for maintaining this repo. They are NOT bundled into downstream plugins.
 
@@ -76,9 +92,9 @@ software-dev-agentic/
 
 ## Key Design Decisions
 
-### 1. All Agents and Skills in `lib/core/`
+### 1. All Agents and Skills in `cipherpol-aegis/lib/`
 
-**Decision:** Agents and skills are organized persona-first. Each persona owns a subdirectory at `lib/core/<persona>/` containing its `agents/`, `skills/`, and optionally `reference/`. Cross-cutting agents and skills (kaku, lucci, perf, cipherpol-status, etc.) live in `lib/core/aegis/`. All are platform-agnostic — they contain no platform-specific paths, syntax, or framework references.
+**Decision:** Agents and skills are organized persona-first, three personas in total: `developer`, `qa`, and the cross-cutting `aegis` persona. Each persona owns a subdirectory at `cipherpol-aegis/lib/<persona>/` containing its `skills/{orchestrators,procedures}/`, and optionally `agents/` and `reference/`. Cross-cutting agents and skills (kaku, lucci, cipherpol-status, etc.) live in `cipherpol-aegis/lib/aegis/`. All are platform-agnostic — they contain no platform-specific paths, syntax, or framework references.
 
 Platform awareness is handled at runtime via two mechanisms:
 - **KMS** — agents load platform-specific conventions via `kms_list` → `kms_query` scoped to the current platform
@@ -90,16 +106,17 @@ There is no `lib/platforms/` directory. All agents and skills ship to all platfo
 
 ---
 
-### 2. Two-Plugin Split — Agents vs Knowledge
+### 2. Three-Plugin Split — Agents vs Knowledge vs Generic Orchestration
 
-**Decision:** `cipherpol-aegis` and `cipherpol-8` are separate plugins with separate installation and update cycles.
+**Decision:** `cipherpol-aegis`, `cipherpol-8`, and `cipherpol-9` are separate plugins with separate installation and update cycles.
 
 | Plugin | What it is | When to rebuild |
 |---|---|---|
-| `cipherpol-aegis` | Agents + skills | New agent, skill, or persona |
+| `cipherpol-aegis` | Agents + skills (persona-specific) | New agent, skill, or persona |
 | `cipherpol-8` | KMS server + ChromaDB | New knowledge source or KMS code change |
+| `cipherpol-9` | Generic plan-then-build orchestration (persona-agnostic) | New `cp9` agent or orchestration skill change |
 
-**Rationale:** Knowledge updates (seeding new docs into ChromaDB) should not require rebuilding the agents plugin. The two plugins are independently versioned and can be updated separately.
+**Rationale:** Knowledge updates (seeding new docs into ChromaDB) should not require rebuilding the agents plugin, and generic task orchestration evolves independently of persona-specific work. All three plugins are independently versioned and can be updated separately.
 
 `cipherpol-8` bundles the full KMS Python package and a pre-seeded ChromaDB database. The MCP server starts on demand — no manual server management.
 
@@ -107,9 +124,9 @@ There is no `lib/platforms/` directory. All agents and skills ship to all platfo
 
 ### 3. KMS as the Knowledge Layer
 
-**Decision:** Implementation patterns, architectural conventions, and SDLC knowledge live in `kms/knowledge-sources/` and are retrieved by agents via MCP tools — not by grepping flat reference files.
+**Decision:** Implementation patterns, architectural conventions, and SDLC knowledge live in `cipherpol-8-kms/knowledge-sources/` and are retrieved by agents via MCP tools — not by grepping flat reference files.
 
-Three tiers in `kms/knowledge-sources/`:
+Three tiers in `cipherpol-8-kms/knowledge-sources/`:
 
 ```
 universal/              → general principles (SOLID, Clean Architecture, SDLC-wide)
@@ -133,11 +150,11 @@ Agents always query with explicit `platform` and `project` filters. The cascade 
 
 ---
 
-### 4. Persona-First Layout in `lib/core/`
+### 4. Persona-First Layout in `cipherpol-aegis/lib/`
 
-**Decision:** Personas are top-level directories under `lib/core/`. Each persona owns its own `agents/`, `skills/`, and optionally `hooks/` and `reference/` subdirs. Cross-cutting components (kaku-worker, lucci-planner, perf-worker, cipherpol-status, etc.) live in `lib/core/aegis/`.
+**Decision:** Personas are top-level directories under `cipherpol-aegis/lib/`. Each persona owns its own `skills/{orchestrators,procedures}/`, and optionally `agents/` and `reference/` subdirs. Cross-cutting components (kaku-worker, lucci-planner, cipherpol-status, etc.) live in `cipherpol-aegis/lib/aegis/`.
 
-Adding a new persona: Create `lib/core/<persona>/agents/` and `lib/core/<persona>/skills/{orchestrators,procedures}/`. The `cipherpol-aegis` build uses `lib/core/*/agents` and `lib/core/*/skills/*/*/` glob patterns — it picks up any new persona automatically with no config change.
+Adding a new persona: Create `cipherpol-aegis/lib/<persona>/agents/` and `cipherpol-aegis/lib/<persona>/skills/{orchestrators,procedures}/`. The `cipherpol-aegis` build uses `cipherpol-aegis/lib/*/agents` and `cipherpol-aegis/lib/*/skills/*/*/` glob patterns — it picks up any new persona automatically with no config change.
 
 ---
 
@@ -163,33 +180,23 @@ Adding a new platform or project: add an entry to `cipherpol.json`. No script ch
 
 ## Convention Compliance System
 
-CipherPol enforces its own conventions through an automated internal review system. This is separate from the downstream code reviewer (`lib/core/auditor/agents/auditor-arch-review-worker.md`) — the internal system reviews *agent and skill files in this repo*, not *application code in downstream projects*.
+CipherPol enforces its own conventions through a two-tier review system that audits *agent and skill files in this repo* — there is no downstream code reviewer here (the `auditor` persona was folded into `developer-*` agents).
 
-**Two Distinct Reviewers**
+**Mechanical tier — `scripts/validate.sh`**
 
-| Reviewer | Location | Audits |
+A deterministic convention linter, mechanical checks only: `agent-frontmatter`, `agent-name`, `skill-frontmatter`, `skill-name`, `skill-md-present`, `refs-resolve`, `agent-collision`, `build-config`, `marketplace-sync`, `version-sync`, `docs-links`. Run manually (`scripts/validate.sh` or `scripts/validate.sh --staged`), or automatically pre-commit once `scripts/setup-hooks.sh` has installed the git hook. Exit codes: `0` clean, `1` violations found, `2` usage/internal error.
+
+**Judgment tier — LLM checkers**
+
+| Checker | Location | Audits |
 |---|---|---|
-| `arch-review-strategist` + `arch-review-worker` | `.claude/agents/` | Agent `.md` files and `SKILL.md` files in this repo — convention compliance |
-| `arch-review-worker` | `lib/core/auditor/agents/` | Application code in downstream projects — CLEAN Architecture violations |
+| `/agentic-audit` → `agentic-arch-review-worker` | `.claude/skills/agentic-audit/`, `.claude/agents/` | Prompt clarity, orchestrator behavior, Search Protocol quality, naming judgment calls |
+| `agentic-arch-check-conventions` | `.claude/skills/agentic-arch-check-conventions/` | Structured per-file convention review (frontmatter, Strategists/Workers rules, platform-agnosticism, reference reads, naming) |
 
-> Why separate locations? `.claude/agents/` and `.claude/skills/` are this repo's internal tooling — they are NOT bundled into downstream plugins. `lib/core/*/agents/` and `lib/core/*/skills/` ARE bundled. The distinction prevents internal review tooling from polluting downstream project contexts.
+> Why separate from `validate.sh`? Judgment calls (is this prompt ambiguous? does this orchestrator behave correctly?) can't be checked deterministically — they stay with LLM checkers, while everything mechanical (frontmatter presence, name-matches-filename, path resolution, marketplace/VERSION sync) runs cheaply and consistently via the script.
 
-**What `arch-check-conventions` enforces:**
-
-| Category | Rules | Severity |
-|---|---|---|
-| Frontmatter | `name`, `description`, `model`, `tools` required; `model: sonnet` for all workers (haiku only for truly mechanical leaf tasks) | 🔴 Critical / 🟡 Warning |
-| Strategists | `agents:` lists only spawned workers; body passes only file paths between phases; writes state file after each phase; no Phase 2 codebase reads; no direct Edit or Write — file changes always through workers; explicit output validation after each spawn — STOP if `## Output` missing or paths don't exist | 🔴 Critical |
-| Workers | `## Input` section with required params table and `MISSING INPUT` STOP condition; `## Scope Boundary` section with owned-layer declaration and delegation table; `## Task Assessment` section — skill vs direct edit gate; `## Skill Execution` section — platform path resolution, Read SKILL.md, follow; `## Search Protocol` with decision gate table; `## Output` section with Glob + Grep verification before listing paths; no "Read ... completely" on catalog files (`<name>-catalog.md`) — use `symbol-query` | 🔴 Critical / 🟡 Warning |
-| Core agent platform-agnosticism | No hardcoded platform paths (`src/domain/`, `Talenta/Module/`, `lib/`, `app/`); no platform framework references as rules (`React`, `Next.js`, `RxSwift`, `UIKit`, `BLoC`, `axios`); no platform language syntax as rules (`'use client'`, `readonly`, `BehaviorRelay`); platform knowledge delegated to KMS | 🔴 Critical |
-| Skill frontmatter | `name`, `description`, `user-invocable: false` present | 🔴 Critical |
-| Reference reads in skills | Catalog files (`<name>-catalog.md`) use `symbol-query` — Grep-first, no "Read completely"; thin format/contract docs (`plan-format.md`, `findings-format.md`, etc.) may be `Read` in full; all referenced paths match actual filenames | 🔴 Critical |
-| Fix G | Template files contain only code generation hints — no explanatory/instructional comments | 🟡 Warning |
-| Naming | `-strategist.md` / `-worker.md`; skill dirs follow `<layer>-<action>-<target>`; persona assignment correct | 🟢 Info |
-| Prompt Clarity | No ambiguous scope; no instructions spanning two CLEAN layers without a stop condition; no contradicting rules; failure paths specified | 🟡 Warning |
-
-**Severity levels:**
-- 🔴 Critical — missing required frontmatter, broken reference path, "Read completely" violation on catalog files, platform-specific content in a `lib/core/*/agents/` file
+**Severity levels (used by the judgment-tier checkers):**
+- 🔴 Critical — missing required frontmatter, broken reference path, "Read completely" violation on catalog files, platform-specific content in a `cipherpol-aegis/lib/*/agents/` file
 - 🟡 Warning — wrong model, missing Search Protocol/Output, prompt clarity issues
 - 🟢 Info — naming deviation, description could be more specific
 
@@ -199,30 +206,35 @@ CipherPol enforces its own conventions through an automated internal review syst
 
 | Content | Location |
 |---|---|
-| Persona agents (strategists, planners, workers) | `lib/core/<persona>/agents/` |
-| Cross-cutting utility agents (kaku, lucci, perf) | `lib/core/aegis/agents/` |
+| Persona agents (strategists, planners, workers) | `cipherpol-aegis/lib/<persona>/agents/` |
+| Cross-cutting utility agents (kaku, lucci, etc.) | `cipherpol-aegis/lib/aegis/agents/` |
 | Internal tooling agents (not shipped) | `.claude/agents/` |
-| Persona skills (Type O / Type P) | `lib/core/<persona>/skills/{orchestrators,procedures}/<skill-name>/` |
-| Cross-cutting skills (cipherpol-status, etc.) | `lib/core/aegis/skills/{orchestrators,procedures}/<skill-name>/` |
+| Persona skills (Type O / Type P) | `cipherpol-aegis/lib/<persona>/skills/{orchestrators,procedures}/<skill-name>/` |
+| Cross-cutting skills (cipherpol-status, etc.) | `cipherpol-aegis/lib/aegis/skills/{orchestrators,procedures}/<skill-name>/` |
 | Internal tooling skills (not shipped) | `.claude/skills/<skill-name>/` |
-| Architecture + SDLC knowledge | `kms/knowledge-sources/{universal,platform,projects}/` |
-| Plugin definitions | `lib/plugins/<plugin-name>/` |
+| Architecture + SDLC knowledge | `cipherpol-8-kms/knowledge-sources/{universal,platform,projects}/` |
+| Generic plan-then-build agents/skills | `cipherpol-9/lib/cp9/{agents,skills/orchestrators}/` |
+| Plugin definitions | `<module>/plugin/` (e.g. `cipherpol-aegis/plugin/`, `cipherpol-8-kms/plugin/`, `cipherpol-9/plugin/`) |
 | `CLAUDE.md` | downstream project root |
 | `settings.json` | downstream `.claude/` |
 
-> Rule of thumb: is it shipped to downstream projects? → `lib/core/`. Is it knowledge agents query at runtime? → `kms/knowledge-sources/`. Is it tooling for maintaining this repo only? → `.claude/`.
+> Rule of thumb: is it shipped to downstream projects? → the relevant module's `lib/` (or source tree). Is it knowledge agents query at runtime? → `cipherpol-8-kms/knowledge-sources/`. Is it tooling for maintaining this repo only? → `.claude/`.
 
 ---
 
 ## Setup & Installation
 
 ```bash
+# One-time: install the pre-commit hook that runs validate.sh
+scripts/setup-hooks.sh
+
 # Build all plugins
 scripts/build-plugin.sh
 
 # Build a specific plugin
 scripts/build-plugin.sh --target=cipherpol-aegis
 scripts/build-plugin.sh --target=cipherpol-8
+scripts/build-plugin.sh --target=cipherpol-9
 
 # Install into a downstream project
 scripts/install-plugin.sh --platform=flutter
@@ -241,7 +253,7 @@ claude --plugin-dir dist/plugins/cipherpol-aegis
 **Adopting updates:**
 ```bash
 git pull                                        # pull latest from this repo
-scripts/build-plugin.sh                         # rebuild both plugins
+scripts/build-plugin.sh                         # rebuild all plugins
 scripts/install-plugin.sh --platform=<platform> # reinstall into project
 ```
 
@@ -249,11 +261,7 @@ scripts/install-plugin.sh --platform=<platform> # reinstall into project
 
 ## Contribution Workflow
 
-1. Engineer identifies a new agent/skill or improvement
-2. PR to `software-dev-agentic` with the new/updated file under `lib/core/`
-3. Review by peers (same process as any code PR)
-4. Merge to main + cut a release (`/release`)
-5. Each project adopts: rebuild + reinstall (`build-plugin.sh` → `install-plugin.sh`)
+See [`CONTRIBUTING.md`](../../CONTRIBUTING.md) at the repo root for the full contributor entry point (quickstart, repo map, validation, build, required reading). In short: branch → edit under `cipherpol-aegis/lib/` (or the relevant module) → `scripts/validate.sh` → PR → merge + `/release`.
 
 ---
 
