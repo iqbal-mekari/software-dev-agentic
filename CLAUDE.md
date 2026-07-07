@@ -8,42 +8,44 @@ Platforms: **web** (Next.js 15) · **ios** (Swift/UIKit) · **flutter** (Dart/BL
 ## Dev Commands
 
 ```bash
-# Build a Claude Code plugin for a platform
-software-dev-agentic/scripts/build-plugin.sh --platform=flutter-mobile-talenta
-software-dev-agentic/scripts/build-plugin.sh --platform=all
+# Lint (deterministic; also runs in pre-commit — install once with scripts/setup-hooks.sh)
+scripts/validate.sh
 
-# Install a plugin into a downstream project
-software-dev-agentic/scripts/install-plugin.sh --platform=flutter-mobile-talenta
+# Build plugins → dist/plugins/<name>/
+scripts/build-plugin.sh                            # all plugins
+scripts/build-plugin.sh --target=cipherpol-aegis   # one plugin (--list for names)
+
+# Install into a downstream project (ids come from cipherpol.json)
+scripts/install-plugin.sh --platform=flutter --project=mobile-talenta
 
 # Test a built plugin locally
-claude --plugin-dir software-dev-agentic/dist/plugins/cipherpol-aegis
+claude --plugin-dir dist/plugins/cipherpol-aegis
 
 # Cut a release
 /release
 ```
 
-No build, lint, or test commands — all files are Markdown and Bash.
+No app build or test suite — all files are Markdown and Bash. The lint is `scripts/validate.sh`.
 
 ## Structure
 
-`cipherpol-aegis/` — agentic personas and skills · `cipherpol-8-kms/` — KMS knowledge server · `.claude/` — internal tooling (agents, skills, reference) · `docs/` — design docs, observations, perf reports · `scripts/` — setup and sync scripts
+`cipherpol-aegis/` — agentic personas and skills (`lib/{aegis,developer,qa}/`) · `cipherpol-8-kms/` — KMS knowledge server · `cipherpol-9/` — generic plan-then-build plugin · `dist/plugins/` — built plugins (committed) · `.claude/` — internal tooling (agents, skills) · `docs/` — design docs, observations, perf reports · `scripts/` — build, install, validate, hooks
 
-See `docs/principles/agentic/agentic-design-principles.md` and `docs/principles/repo-structure.md` for the full structure and decision rules.
+Full map and contributor checklists: `CONTRIBUTING.md`.
 
 ## Workflow
 
-Before any work, invoke the **developer-issue-worker** agent with a title (new) or number (existing).
-
+```bash
+git checkout -b <type>/<slug>                  # never work on main; feat/ fix/ docs/ chore/
+gh issue create --title "..." --body "..."     # new work — or pick up: gh issue view <n>
+# reference the issue in commits: "fix(scope): ... (#n)"
 ```
-developer-issue "add X"   → create GH issue + branch + backlog row
-developer-issue 42        → pick up existing GH issue + branch + backlog row
-```
 
-Then work directly on the relevant files in `cipherpol-aegis/lib/`.
+Then work directly on the relevant files in `cipherpol-aegis/lib/`, run `scripts/validate.sh`, and open a PR.
 
 ## Agent Architecture
 
-See `docs/principles/agentic/agentic-design-principles.md` and `docs/principles/agentic/agentic-conventions.md` — read them before adding any agent, worker, or skill.
+Required reading: `CONTRIBUTING.md`. Before designing any new agent, worker, or skill, also read `docs/principles/agentic/agentic-design-principles.md` and `docs/principles/agentic/agentic-conventions.md`.
 
 @docs/principles/glossary.md
 
@@ -53,7 +55,8 @@ See `docs/principles/agentic/agentic-design-principles.md` and `docs/principles/
 
 **Skills** — `name`, `description`, `user-invocable: false` required. Single task only, under 30 lines. User-facing skills omit `user-invocable` or set it to `true`.
 
+`scripts/validate.sh` enforces the mechanical parts (frontmatter keys, name == filename, references resolve, collisions); `/agentic-audit` covers the judgment parts.
+
 ## Release
 
-Use `/release` — it bumps `VERSION`, prepends `CHANGELOG.md`, commits, and tags.
-Then push: `git push && git push --tags`.
+Use `/release` — it validates, bumps `VERSION`, prepends `CHANGELOG.md`, commits, tags, rebuilds `dist/plugins/`, commits the build, and pushes `origin` (branch + tags).
