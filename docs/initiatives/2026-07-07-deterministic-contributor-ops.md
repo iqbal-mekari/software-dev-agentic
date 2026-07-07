@@ -1,6 +1,6 @@
 # Deterministic Contributor Ops Initiative
 
-**Status:** In Progress
+**Status:** Done
 **Date:** 2026-07-07
 **Author:** Iqbal
 **Related:** [../principles/repo-structure.md](../principles/repo-structure.md) · [../../CONTRIBUTING.md](../../CONTRIBUTING.md)
@@ -29,12 +29,12 @@ The contributor experience drifted badly from reality:
 
 ## Phases
 
-- [ ] **Phase 0 — Branch + this plan doc**
-- [ ] **Phase 1 — Script hardening:** strict args in `build-plugin.sh` (`--target`/`--list`/`--help`, exit 2 on unknown incl. `--platform`); no `git add` side effect; `plugin-lib.sh` loud failures (required config fields, collision hard-errors naming both sources, zero-match/zero-copy errors, marketplace description refresh, author from marketplace `owner`); `rm -rf` guards in all three `*/plugin/build.sh`.
-- [ ] **Phase 2 — Deterministic validation:** `scripts/validate.sh` (check-ids: agent-frontmatter, agent-name, skill-frontmatter, skill-name, skill-md-present, agents-resolve, agent-collision, build-config, marketplace-sync, version-sync, docs-links; `--staged` mode; exit 0/1/2) + `scripts/setup-hooks.sh` + pre-commit hook runs `validate.sh --staged`.
-- [ ] **Phase 3 — Docs sweep:** new `CONTRIBUTING.md`; slim `CLAUDE.md`; fix/rewrite stale docs (`repo-structure.md`, `agentic-directory-structure.md`, conventions/design-principles/glossary path fixes, `README.md`, `docs/README.md`, evaluation index, `.claude/agents/README.md`, scaffold-worker persona step, arch-check-conventions); repair `release` + `build-plugins` skills (validate gate, origin-only push, drop always-stale KMS freshness prompt, correct build flag).
-- [ ] **Phase 4 — Rebuild + reconcile:** full build exercises the guards; marketplace description drift fixed; full `validate.sh` pass; hooks installed.
-- [ ] **Phase 5 — Verification:** run the test table below, flip Status to Done, push, PR.
+- [x] **Phase 0 — Branch + this plan doc**
+- [x] **Phase 1 — Script hardening:** strict args in `build-plugin.sh` (`--target`/`--list`/`--help`, exit 2 on unknown incl. `--platform`); no `git add` side effect; `plugin-lib.sh` loud failures (required config fields, collision hard-errors naming both sources, zero-match/zero-copy errors, marketplace description refresh, author from marketplace `owner`); `rm -rf` guards in all three `*/plugin/build.sh`.
+- [x] **Phase 2 — Deterministic validation:** `scripts/validate.sh` (check-ids: agent-frontmatter, agent-name, skill-frontmatter, skill-name, skill-md-present, agents-resolve, agent-collision, build-config, marketplace-sync, version-sync, docs-links; `--staged` mode; exit 0/1/2) + `scripts/setup-hooks.sh` + pre-commit hook runs `validate.sh --staged`.
+- [x] **Phase 3 — Docs sweep:** new `CONTRIBUTING.md`; slim `CLAUDE.md`; fix/rewrite stale docs (`repo-structure.md`, `agentic-directory-structure.md`, conventions/design-principles/glossary path fixes, `README.md`, `docs/README.md`, evaluation index, `.claude/agents/README.md`, scaffold-worker persona step, arch-check-conventions); repair `release` + `build-plugins` skills (validate gate, origin-only push, drop always-stale KMS freshness prompt, correct build flag).
+- [x] **Phase 4 — Rebuild + reconcile:** full build exercises the guards; marketplace description drift fixed; full `validate.sh` pass; hooks installed.
+- [x] **Phase 5 — Verification:** run the test table below, flip Status to Done, push, PR.
 
 ## Verification
 
@@ -53,7 +53,29 @@ The contributor experience drifted badly from reality:
 
 ## Results
 
-_To be filled at completion._
+All verification tests passed on 2026-07-07:
+
+| Test | Result |
+|---|---|
+| `validate.sh` clean tree | ✅ exit 0 — `validate: OK (127 markdown files + repo-global checks)` |
+| Missing `model:` key (injected) | ✅ exit 1, `FAIL agent-frontmatter` naming the file |
+| Duplicate agent basename (injected) | ✅ validate `FAIL agent-collision` + build exit 1 naming both sources |
+| `build-plugin.sh --platform=flutter` | ✅ exit 2, redirects to `--target` / install-plugin.sh |
+| `--bogus` / `--help` / `--list` | ✅ exit 2 + usage / usage text / 3 plugin names |
+| Blank `"name"` in build.config.json (injected) | ✅ exit 1 before any `rm -rf`; `dist/` intact (both orchestrator and module paths) |
+| Consecutive rebuilds | ✅ zero git diff (deterministic) |
+| Commit with staged violation | ✅ blocked by pre-commit; `--no-verify` bypasses |
+| Staged reference-doc edit | ✅ ref-count updater fires (`<!-- N -->` refreshed) |
+| Stale-reference grep sweep | ✅ zero hits (sole exemption: `agentic-generate-platform-worker.md`, flagged follow-up) |
+
+Bonus finding: the committed `dist/` was already stale before this initiative — the QA
+Patrol persona (merge 262de49) had never been rebuilt into the shipped artifact. The
+Phase 4 rebuild reconciled it; the new marketplace-sync/version-sync checks prevent a
+recurrence.
+
+Follow-ups (out of scope, flagged):
+- `agentic-generate-platform-worker.md` targets a removed `ai-platforms/` output tier — needs a redesign session.
+- `scripts/install-plugin.sh` does not install `cipherpol-9` (documented as such).
 
 ---
 
