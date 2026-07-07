@@ -23,6 +23,8 @@ Extract value after `**Platform:**`. Map to kms_id via `cipherpol.json`. If foun
 
 **3. Codebase markers**
 
+These markers mirror `detection_markers` in `cipherpol.json` — that file is the single source of truth (also consumed by `scripts/install-plugin.sh` auto-detection); update it first and mirror here.
+
 Glob for each marker defined in `cipherpol.json`:
 - `pubspec.yaml` → `PLATFORM=flutter`
 - `*.xcodeproj` or `*.xcworkspace` → `PLATFORM=ios`
@@ -30,7 +32,7 @@ Glob for each marker defined in `cipherpol.json`:
 - `next.config.*` → `PLATFORM=web`
 
 **4. Unresolvable**
-Return: `MISSING INPUT: platform — run install-plugin.sh --platform=<id>`
+Return: `MISSING INPUT: platform — no markers matched; run scripts/install-plugin.sh (auto-detects) or pass --platform=<id>`
 
 ## Detect project
 

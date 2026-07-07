@@ -37,10 +37,13 @@ Check `~/.claude/settings.json` (global) for `extraKnownMarketplaces`:
 
 ```bash
 grep "skillListingBudgetFraction" .claude/settings.json 2>/dev/null || true
+grep "skillListingBudgetFraction" .claude/settings.local.json 2>/dev/null || true
 ```
 
-- Pass: present (recommended: 0.03)
-- Warn: missing — skill descriptions will be truncated; add `"skillListingBudgetFraction": 0.03` to `.claude/settings.json`
+Written to `.claude/settings.json` by `install-plugin.sh` (a personal override may live in `.claude/settings.local.json` — check it as fallback before warning).
+
+- Pass: present in either file (recommended: 0.03)
+- Warn: missing from both — skill descriptions will be truncated; add `"skillListingBudgetFraction": 0.03` to `.claude/settings.json`
 
 ### 4. CLAUDE.md managed markers
 
@@ -50,14 +53,15 @@ Check `CLAUDE.md` for `<!-- BEGIN software-dev-agentic -->` and `<!-- END softwa
 - Warn: one present but not the other
 - Fail: neither present
 
-### 5. .gitignore — agentic-state
+### 5. .gitignore — agentic-state + personal settings
 
 ```bash
-grep -q "agentic-state" .gitignore && echo "present" || echo "missing"
+grep -q "agentic-state" .gitignore && echo "state: present" || echo "state: missing"
+grep -qF ".claude/settings.local.json" .gitignore && echo "local: present" || echo "local: missing"
 ```
 
-- Pass: `.claude/agentic-state/` in `.gitignore`
-- Warn: missing — add `.claude/agentic-state/` to `.gitignore`
+- Pass: both `.claude/agentic-state/` and `.claude/settings.local.json` in `.gitignore`
+- Warn: either missing — `install-plugin.sh` adds both; or add them manually
 
 ### 6. GitHub CLI auth
 
