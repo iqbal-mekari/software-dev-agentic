@@ -6,56 +6,37 @@ Files here can be any format: `.md`, `.pdf`, `.txt`. Origin can be anything: exp
 
 ## Structure
 
-Three top-level scopes, each following the same `{discipline}/{area}/{artifact}.md` path convention:
+Three top-level scopes, each a **3-level path** — no `area` segment (removed 2026-07-03):
 
 ```
 knowledge-sources/
   universal/                          # Cross-platform, cross-project knowledge
-    {discipline}/{area}/{artifact}.md
+    {discipline}/{artifact}.md
 
   platform/                           # Platform-specific knowledge (shared across projects)
     {platform}/                       # android | flutter | ios | web
-      {discipline}/{area}/{artifact}.md
+      {discipline}/{artifact}.md
 
   projects/                           # Project-specific knowledge (overrides platform)
-    {project}/                        # e.g. talenta-ios, talenta-mobile-android
-      {discipline}/{area}/{artifact}.md
+    {project}/                        # open vocabulary — current dirs: flex-mobile, mobile-talenta, talenta-ios, talenta-mobile-android
+      {discipline}/{artifact}.md
 ```
 
-### Discipline values
-
-| Discipline | Contents |
-|---|---|
-| `architecture` | ADRs, system design, Clean Architecture references |
-| `engineering` | Implementation guides, best practices, API references |
-| `design` | Design system catalogs, component guidelines, tokens |
-| `agile` | Ceremony guides, retrospective templates, sprint rituals |
-| `product` | PRD templates, decision frameworks |
-| `qa` | Test strategy docs, quality checklists |
-| `devops` | CI/CD guides, runbooks, infra references |
-| `security` | Threat model references, compliance docs |
-
-### Example paths
-
-```
-platform/flutter/design/design-system/mekari-pixel.md
-platform/flutter/engineering/core/standard-architecture.md
-projects/talenta-ios/design/design-system/mekari-pixel.md
-projects/talenta-ios/engineering/core/feature-inventory.md
-projects/talenta-mobile-android/design/design-system/mekari-pixel.md
-```
+Example: `platform/flutter/engineering/standard-architecture.md`, `projects/mobile-talenta/engineering/feature-inventory.md`. Design-system catalogs use `discipline: design` with `tags: [design-system]` — there is no separate `area` facet.
 
 ### Resolution cascade
 
 When a node exists at multiple scopes, the most specific wins:
 `project` → `platform` → `universal`
 
+**This file only summarizes placement — it is not the authoring reference.** For discipline values, frontmatter facets (`layer`, `owner`, `tags`), the `##`-chunking contract, and full naming/placement rules, see [`../docs/kms-knowledge-source-rules.md`](../docs/kms-knowledge-source-rules.md) — the single source of truth, kept in sync with `domain/sources/directory.py` and `domain/schema.py`.
+
 ## How to register a source
 
 After adding a file here, register it in `kms/sources.yaml` or run:
 
 ```bash
-python -m kms.scripts.seed_kms --db-path /path/to/chroma --add kms/knowledge-sources/platform/flutter/design/design-system/mekari-pixel.md
+python -m kms.scripts.seed_kms --db-path /path/to/chroma --add kms/knowledge-sources/platform/flutter/design/mekari-pixel.md
 ```
 
 The seed runner auto-detects the type and prompts for confirmation before registering.

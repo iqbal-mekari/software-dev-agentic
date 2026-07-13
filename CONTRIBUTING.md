@@ -77,7 +77,11 @@ Releases are separate from PRs: after merging, a maintainer runs `/release` (val
 3. Agent basenames and skill dir names must be unique across the whole plugin (the build flattens agents by basename); collisions are hard errors in both the build and `validate.sh`.
 4. Prefer `/agentic-scaffold` to design it interactively.
 
-Not sure which component type you need? Run `/agentic-consult`, or read the decision tree in `docs/principles/agentic/agentic-conventions.md`.
+Not sure which component type you need?
+- Designing a **new** agent, skill, or persona → `/agentic-scaffold`
+- Adjusting or refactoring an **existing** component → `/agentic-consult`
+- Fixing an existing component's **convention violations** → `/agentic-migrate`
+- Or read the decision tree in `docs/principles/agentic/agentic-conventions.md`.
 
 ## Validation — Mechanical vs Judgment
 

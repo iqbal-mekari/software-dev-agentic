@@ -1,4 +1,6 @@
 > Related: Core Design Principles · Shared Agentic Submodule Architecture
+>
+> **Historical design doc** — the structure described below (`lib/core/agents/...`) predates the current personas. See `docs/README.md` and `cipherpol-aegis/lib/` for the current layout.
 
 ## What is the Developer Persona?
 

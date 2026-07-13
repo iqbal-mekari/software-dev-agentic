@@ -16,6 +16,19 @@ tools: Read, Edit, Bash
 
 ## Steps
 
+### 0 — Verify release branch
+
+```bash
+git fetch origin main
+git branch --show-current
+git rev-parse HEAD
+git rev-parse origin/main
+```
+
+Abort with instructions (do not proceed to any later step) if either check fails:
+- **Not on `main`** — "Releases must be cut from `main`. Currently on `<branch>`. Run `git checkout main`, pull the latest, then re-run `/release`."
+- **Local `main` != `origin/main`** — "Local `main` (`<local_sha>`) is not in sync with `origin/main` (`<remote_sha>`). Run `git pull origin main` (or push your local commits first if you're ahead), then re-run `/release`."
+
 ### 1 — Run the convention linter
 
 ```bash
@@ -85,24 +98,47 @@ Skip this step if `git status --short` is clean.
 
 Only include sections that have entries. Use today's date from system context.
 
-### 6 — Commit, tag, and push
+### 6 — Commit and tag
 
 ```bash
 git add VERSION CHANGELOG.md
 git commit -m "chore(release): vX.Y.Z"
 git tag vX.Y.Z
+```
+
+### 7 — Pre-push checkpoint
+
+Show the user exactly what is about to be pushed, then wait for explicit confirmation before running the push commands in Step 8:
+
+```bash
+echo "Version: X.Y.Z"
+echo "Tag: vX.Y.Z"
+git log origin/main..HEAD --oneline
+```
+
+Present the version, tag, and commit list to the user and ask them to confirm before proceeding. Do not push without a clear go-ahead.
+
+### 8 — Push
+
+```bash
 git push origin main
 git push origin --tags
 ```
 
-### 7 — KMS seed freshness
+### 9 — KMS seed freshness
 
-If knowledge sources under `cipherpol-8-kms/knowledge-sources/` changed since the last release, run `/kms-seed` before building; the check cannot be automated because the seed marker is gitignored.
+If knowledge sources under `cipherpol-8-kms/knowledge-sources/` changed since the last release, run `/kms-seed` before building. This check isn't fully automatable: `last_seeded` in `cipherpol-8-kms/sources.yaml` is git-tracked (not gitignored), so compare its date against recent commits touching `knowledge-sources/` if you're unsure whether a reseed is needed.
 
-### 8 — Rebuild and commit all plugins
+### 10 — Rebuild and commit all plugins
 
 ```bash
 bash scripts/build-plugin.sh
+git status --short dist/plugins/
+```
+
+If the rebuild produced no diff (clean `git status --short dist/plugins/`), skip the commit and push below — report that `dist/plugins/` was already current. Otherwise:
+
+```bash
 git add dist/plugins/
 git commit -m "chore(plugin): build vX.Y.Z"
 git push origin main

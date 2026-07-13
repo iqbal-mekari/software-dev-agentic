@@ -16,6 +16,8 @@ Platform-specific knowledge lives in the **KMS** (ChromaDB-backed MCP server, `c
 
 Platform is declared once in the project's committed `.claude/settings.json` (`CIPHERPOL_PLATFORM`, written by the installer — use `--local` for a personal, gitignored override in `.claude/settings.local.json`) and cross-checked against `CLAUDE.md`. Agents resolve it automatically — no per-platform plugin needed.
 
+Unfamiliar term? Check the [glossary](docs/principles/glossary.md) — a one-line index of every project-specific term, with pointers to the full module glossary.
+
 ---
 
 ## Setup
@@ -42,7 +44,7 @@ claude plugin marketplace add hndhr/software-dev-agentic
 
 ### 2. Enable plugins and configure env
 
-Easiest path — run the installer from the target project root (it does steps 1–2 and 4's prerequisites for you):
+Easiest path — run the installer from the target project root (it does steps 1–2 and 4's prerequisites for you, and also writes the `cp8` MCP entry from step 3 into the project's `.mcp.json`):
 
 ```bash
 <path-to>/software-dev-agentic/scripts/install-plugin.sh                       # auto-detects platform from codebase markers
@@ -66,12 +68,17 @@ The installer writes the committed, team-shared `.claude/settings.json` by defau
 }
 ```
 
-`cipherpol-9` is optional — a generic plan-then-build orchestrator independent of platform/persona (see [What's included](#whats-included)). Omit it if you only need the developer/qa/aegis personas.
+`cipherpol-9` is optional — a generic plan-then-build orchestrator independent of platform/persona (see [What's included](#whats-included)). Omit it if you only need the developer/qa/aegis personas. To add it standalone:
+
+```bash
+claude plugin install cipherpol-9@cipherpol --scope project
+```
 
 | Key | Values | Purpose |
 |---|---|---|
 | `CIPHERPOL_PLATFORM` | kms_id: `flutter` · `ios` · `android` · `web` | KMS scope for platform knowledge queries. Note: `--platform=` takes the platform *id* (`ios-swift`, `android-kotlin`, `web-nextjs`); the installer maps id → kms_id via `cipherpol.json` and writes the kms_id here |
 | `CIPHERPOL_PROJECT` | `mobile-talenta` · `talenta-ios` · `talenta-mobile-android` · `flex-mobile` · `jurnal` · `qontak-crm` · `qontak-chat` · any string | KMS scope for project-specific knowledge |
+| `CIPHERPOL_THINKER_MODEL` | `cost-saving` · unset/anything else = `optimized` (default) | Toggles planner/strategist model: `cost-saving` overrides to `sonnet`, `optimized` uses each agent's frontmatter default (`opus`). Read by `developer-plan-feature`, `developer-groom-ticket`, and `aegis-cipherpol-status` |
 | `skillListingBudgetFraction` | `0.03` (recommended) | Fraction of context budget reserved for skill listing |
 
 `CIPHERPOL_PLATFORM` and `CIPHERPOL_PROJECT` are read by every agent via `detect-platform` before making KMS calls. If both `env` and `CLAUDE.md` are set and disagree, the env var takes precedence and `/aegis-cipherpol-status` will flag the conflict.
@@ -104,6 +111,14 @@ Set these in `~/.claude/settings.json` under `env` to apply globally (see Step 3
 ### 4. Activate
 
 Restart Claude Code so the newly installed plugins load, then verify with `/aegis-cipherpol-status`.
+
+### Verify & Troubleshoot
+
+Run `/aegis-cipherpol-status` first — it has zero dependencies and is the fastest signal that setup succeeded: platform/project resolution, plugin versions, and KMS connectivity in one report.
+
+If that surfaces install-level problems instead (plugin not installed, `cp8` MCP server not registered, marketplace missing), run `/aegis-installer-doctor` — it audits the plugin, KMS, `CLAUDE.md`, settings, and GitHub CLI auth.
+
+If `install-plugin.sh` fails to auto-detect your platform, it prints the exact remedy — re-run with an explicit `--platform=<id>` (see `cipherpol.json` for valid ids).
 
 ### 5. Seed project knowledge
 
