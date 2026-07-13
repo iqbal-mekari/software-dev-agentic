@@ -15,6 +15,7 @@ allowed-tools: Bash, Read, AskUserQuestion, Agent
 ### 0 — Detect existing corpus
 
 ```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
 find "$(git rev-parse --show-toplevel)/testcases" -name "*_test_cases.csv" 2>/dev/null
 ```
 
@@ -85,8 +86,16 @@ Spawn `qa-testcase-worker` via the Agent tool with the collected scalars inline 
 
 ### 3 — Relay Gate 1 and suggest next steps
 
-Relay the worker's Gate 1 summary (counts, CSV preview) verbatim and wait for the user's explicit approval or edit requests — loop back to the worker on edit requests. Never progress silently past the gate.
+Show the worker's Gate 1 summary (counts, CSV preview) verbatim — the worker resolves approval itself via its own `AskUserQuestion` call (per `qa-testcase-worker` GATE 1), looping on edit requests before it returns. Once it returns, call `AskUserQuestion`:
 
-On approval, suggest:
-- `/qa-generate-automation` — turn the approved cases into Patrol tests
-- `/qa-sync-testcase` — push the corpus to pokayoke
+```
+question    : "Test cases approved and written. What next?"
+header      : "Next Step"
+multiSelect : false
+options     :
+  - label: "Generate automation",  description: "Run /qa-generate-automation to turn these into Patrol tests"
+  - label: "Sync to pokayoke",     description: "Run /qa-sync-testcase to push the corpus to pokayoke"
+  - label: "Stop here",            description: "Done for now"
+```
+
+**Generate automation** → invoke `/qa-generate-automation`. **Sync to pokayoke** → invoke `/qa-sync-testcase`. **Stop here** → stop.

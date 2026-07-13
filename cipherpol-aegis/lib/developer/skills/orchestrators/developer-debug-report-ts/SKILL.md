@@ -16,6 +16,12 @@ allowed-tools: Agent, AskUserQuestion, Bash, Read
 2. Check Loki MCP: confirm `mcp__loki-mcp__loki_query` is available. If not — stop immediately:
    > Loki MCP is not configured. Enable the `loki-mcp` MCP server and re-run.
 
+**Verify git repo:**
+
+```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+```
+
 **Derive PROJECT_PATH:**
 
 ```bash

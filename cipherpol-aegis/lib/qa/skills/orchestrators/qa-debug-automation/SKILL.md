@@ -14,6 +14,10 @@ allowed-tools: Bash, Read, Glob, AskUserQuestion, Agent
 
 ### 0 — Resolve the failing test path
 
+```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+```
+
 If `$ARGUMENTS` contains a path under `integration_test/`, use it.
 
 Otherwise:
@@ -21,6 +25,8 @@ Otherwise:
 ```bash
 find "$(git rev-parse --show-toplevel)/integration_test" -name "*.dart" 2>/dev/null
 ```
+
+**No candidates found** — stop: "No automation tests found — run `/qa-generate-automation` first."
 
 Call `AskUserQuestion` with the found files as candidates (label = relative path) to pick the failing test.
 

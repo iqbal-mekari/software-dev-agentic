@@ -1,12 +1,14 @@
 ---
 name: aegis-cipherpol-status
-description: Full CipherPol health check — shows platform, project, plugin versions, KMS connectivity, and knowledge coverage for the current project.
+description: Full CipherPol health check — shows platform, project, plugin versions, KMS connectivity, and knowledge coverage for the current project. Runtime/connectivity checks only — for install-level problems (missing settings.json entries, marketplace config, CLAUDE.md markers), use /aegis-installer-doctor.
 user-invocable: true
 disable-model-invocation: true
 allowed-tools: Bash, mcp__cp8__kms_info, mcp__cp8__kms_list, mcp__cp8__kms_fetch
 ---
 
 Run every step in order. Collect all results, then print a single combined report.
+
+This checks live runtime connectivity — it does not audit install-level config (`settings.json`, marketplace registration, CLAUDE.md markers). For that, run `/aegis-installer-doctor`.
 
 ## Step 1 — Resolve context
 

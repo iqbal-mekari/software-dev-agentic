@@ -1,6 +1,6 @@
 ---
 name: developer-adjust-ticket
-description: Adjust one or more locally fetched Jira ticket files based on session discussion. Gathers context per ticket then writes the Session Adjustment section for each.
+description: Adjust one or more locally fetched Jira ticket files based on session discussion. Gathers context per ticket then writes the Session Adjustment section for each. For pre-work clarification of the problem statement and scope (before planning), use /developer-groom-ticket instead — both write the same Session Adjustment section, but that one is pre-work discussion and this one is post-work status.
 user-invocable: true
 disable-model-invocation: true
 allowed-tools: Agent, AskUserQuestion

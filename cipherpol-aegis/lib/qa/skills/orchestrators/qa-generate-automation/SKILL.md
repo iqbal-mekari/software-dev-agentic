@@ -14,6 +14,10 @@ allowed-tools: Bash, Read, Glob, AskUserQuestion, Agent
 
 ### 0 — Locate input CSV
 
+```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+```
+
 If `$ARGUMENTS` points to an existing `.csv` file, use it directly.
 
 Otherwise:
@@ -61,6 +65,15 @@ Spawn `qa-automation-worker` via the Agent tool with the CSV path only — never
 
 ### 4 — Relay Gate 2 and final report
 
-Relay the worker's Gate 2 mapping table verbatim and wait for explicit confirmation before it writes any Dart — loop back to the worker on adjustment requests. Never let it proceed past the gate silently.
+Show the worker's Gate 2 mapping table verbatim — the worker resolves confirmation itself via its own `AskUserQuestion` call before writing any Dart (per `qa-automation-worker` Gate 2), looping on adjustment requests before it returns.
 
-Once the worker finishes, relay its final file list (testcases + scenarios written, validation results). If any test fails later, suggest `/qa-debug-automation`.
+Once the worker finishes, relay its final file list (testcases + scenarios written, validation results), then call `AskUserQuestion`:
+
+```
+question    : "Automation written and validated. What next?"
+header      : "Next Step"
+multiSelect : false
+options     :
+  - label: "Done",             description: "No further action needed right now"
+  - label: "Debug a failure",  description: "A test failed — run /qa-debug-automation"
+```

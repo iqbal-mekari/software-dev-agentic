@@ -1,6 +1,6 @@
 ---
 name: developer-plan-build-feature
-description: Plan then build a feature — invokes /developer-plan-feature (figma fetch + convergence planning loop + approval), then on approval invokes /developer-build-feature to execute the approved plan.
+description: Plan then build a feature — invokes /developer-plan-feature (figma fetch + convergence planning loop + approval), then on approval invokes /developer-build-feature to execute the approved plan. Decision rule — use when the feature goal is already clear and you want the structured Clean-Architecture planning loop before building; if the goal itself needs exploration first, use /developer-brainstorm-build-feature instead; if a plan.md is already approved, skip straight to /developer-build-feature.
 user-invocable: true
 disable-model-invocation: true
 allowed-tools: Skill

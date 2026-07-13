@@ -10,6 +10,12 @@ allowed-tools: Bash, Read, AskUserQuestion, Agent
 
 `$ARGUMENTS` — Jira Epic key (optional). Example: `PROJ-123`.
 
+## Preflight — Verify Git Repo
+
+```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+```
+
 ## Step 1 — Resolve Jira Input
 
 If `$ARGUMENTS` is empty, call `AskUserQuestion`:

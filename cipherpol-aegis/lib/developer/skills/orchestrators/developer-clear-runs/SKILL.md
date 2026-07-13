@@ -20,24 +20,30 @@ Stale entries from completed or abandoned sessions accumulate here and can cause
 
 1. Find the project root:
 ```bash
-git rev-parse --show-toplevel
+PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
+[ -n "$PROJECT_ROOT" ] || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+TARGET_DIR="$PROJECT_ROOT/.claude/agentic-state/developer/feature-plans"
 ```
 
 2. List what will be removed (show the user before deleting):
 ```bash
-ls "$PROJECT_ROOT/.claude/agentic-state/developer/feature-plans/" 2>/dev/null || echo "(runs/ is already empty)"
+ls "$TARGET_DIR/" 2>/dev/null || echo "(feature-plans/ is already empty)"
 ```
 
 3. Ask the user to confirm if any entries are listed. If the directory is already empty, report that and stop.
 
-4. Remove all run subdirectories:
+4. Remove all run subdirectories — guard against an empty/unexpected path before the destructive step:
 ```bash
-rm -rf "$PROJECT_ROOT/.claude/agentic-state/runs"/*/
+case "$TARGET_DIR" in
+  */.claude/agentic-state/developer/feature-plans) ;;
+  *) echo "Error: refusing to rm -rf '$TARGET_DIR' (unexpected path)"; exit 1 ;;
+esac
+rm -rf "$TARGET_DIR"/*/
 ```
 
 5. Confirm the directory is now empty:
 ```bash
-ls "$PROJECT_ROOT/.claude/agentic-state/developer/feature-plans/" && echo "(done)" || echo "(done — runs/ is now empty)"
+ls "$TARGET_DIR/" && echo "(done)" || echo "(done — feature-plans/ is now empty)"
 ```
 
 Report how many entries were removed.

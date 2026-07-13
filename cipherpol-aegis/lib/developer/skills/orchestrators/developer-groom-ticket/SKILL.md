@@ -1,6 +1,6 @@
 ---
 name: developer-groom-ticket
-description: Consult on a locally fetched Jira ticket — drives a back-and-forth discussion to clarify the problem statement, identify work items, surface decisions and open questions, then writes the grooming outcome to the ticket via the developer-adjust-ticket workers. Run before /developer-plan-feature or /developer-plan-build-feature.
+description: Consult on a locally fetched Jira ticket — drives a back-and-forth discussion to clarify the problem statement, identify work items, surface decisions and open questions, then writes the grooming outcome to the ticket via the developer-adjust-ticket workers. Run before /developer-plan-feature or /developer-plan-build-feature. For recording end-of-session progress (what got done, what's blocked) on a ticket you already worked on, use /developer-adjust-ticket instead — both write the same Session Adjustment section, but this one is pre-work clarification and that one is post-work status.
 user-invocable: true
 disable-model-invocation: true
 allowed-tools: Agent, AskUserQuestion, Read, Bash
