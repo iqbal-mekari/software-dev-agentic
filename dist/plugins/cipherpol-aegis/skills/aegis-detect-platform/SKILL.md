@@ -54,15 +54,6 @@ basename $(pwd)
 ```
 Use as `PROJECT`. Note: may not match a KMS project node — agents should still attempt queries.
 
-## Cross-check
-
-If env var and CLAUDE.md both resolved but disagree for either field — warn:
-
-```
-WARNING: CIPHERPOL_PLATFORM (flutter) conflicts with CLAUDE.md **Platform:** (ios).
-Using CIPHERPOL_PLATFORM. Re-run install-plugin.sh --platform=<id> to realign.
-```
-
 ## Output
 
 Return two lines, always both:

@@ -3,6 +3,7 @@ name: aegis-cipherpol-status
 description: Full CipherPol health check — shows platform, project, plugin versions, KMS connectivity, and knowledge coverage for the current project.
 user-invocable: true
 disable-model-invocation: true
+allowed-tools: Bash, mcp__cp8__kms_info, mcp__cp8__kms_list, mcp__cp8__kms_fetch
 ---
 
 Run every step in order. Collect all results, then print a single combined report.
@@ -21,12 +22,14 @@ Also grep CLAUDE.md for the managed section:
 grep -E "^\*\*(Platform|Project):\*\*" CLAUDE.md 2>/dev/null
 ```
 
+CLAUDE.md's `**Platform:**` value is a registry `id` (e.g. `ios-swift`), not a `kms_id` — map it through `cipherpol.json` (`id` → `kms_id`) before using or comparing it, exactly as `aegis-detect-platform` Step 2 does.
+
 Determine:
-- `PLATFORM` — from `$CIPHERPOL_PLATFORM`; fallback to CLAUDE.md `**Platform:**`; final fallback to codebase markers (run the `aegis-detect-platform` procedure, step 3)
+- `PLATFORM` — from `$CIPHERPOL_PLATFORM` (already a kms_id); fallback to CLAUDE.md `**Platform:**` mapped to kms_id via cipherpol.json; final fallback to codebase markers (run the `aegis-detect-platform` procedure, step 3)
 - `PROJECT` — from `$CIPHERPOL_PROJECT`; fallback to CLAUDE.md `**Project:**`; fallback to `basename $(pwd)`
 - `THINKER_MODEL` — from `$CIPHERPOL_THINKER_MODEL`; if unset or any value other than `cost-saving`, treat as `optimized` (default)
 
-Cross-check: if `$CIPHERPOL_PLATFORM` and CLAUDE.md `**Platform:**` both exist but disagree — flag `⚠ conflict`.
+Cross-check: if `$CIPHERPOL_PLATFORM` and CLAUDE.md `**Platform:**` (mapped to kms_id) both exist but disagree — flag `⚠ conflict`. ios-swift vs. ios is NOT a conflict (same kms_id); only a disagreement after mapping counts.
 Same for project.
 
 ## Step 2 — Plugin versions
@@ -37,19 +40,17 @@ claude plugin list 2>/dev/null | grep cipherpol || true
 
 Check for `cipherpol-aegis` and `cipherpol-8` in the output. Note versions.
 
-Also detect the active KMS server path and its version:
+Also detect cp8 registration and the latest cached version on disk:
 
 ```bash
 # cp8 registration: project scope first (.mcp.json), then user scope (~/.claude.json)
-cat .mcp.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('mcpServers',{}).get('cp8',{}).get('args',['',''])[1])" 2>/dev/null || true
-cat ~/.claude.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('mcpServers',{}).get('cp8',{}).get('args',['',''])[1])" 2>/dev/null || true
-# Find the latest cached version on disk
+cat .mcp.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print('registered' if 'cp8' in d.get('mcpServers',{}) else '')" 2>/dev/null || true
+cat ~/.claude.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print('registered' if 'cp8' in d.get('mcpServers',{}) else '')" 2>/dev/null || true
+# Latest cached version on disk — the launcher re-resolves this at every session start
 ls ~/.claude/plugins/cache/cipherpol/cipherpol-8/ 2>/dev/null | sort -t. -k1,1n -k2,2n -k3,3n | tail -1
 ```
 
-The `cp8` launcher is version-agnostic — it resolves the latest cached version at start, so "running from" is the cache root. If neither file has `mcpServers.cp8`, flag `✗ not registered`.
-
-The MCP server may be running a different version than what `claude plugin list` reports if the session was not restarted after an update. Flag a mismatch.
+The `cp8` launcher is version-agnostic (`args` is shell text — `latest=$(ls ... | tail -1) && exec bash .../$latest/kms/server.sh` — no literal version is stored). There is no way to read back which version an already-running session resolved to, so don't report an "active version"; only report the latest version on disk. If neither file has `mcpServers.cp8`, flag `✗ not registered`.
 
 ## Step 3 — KMS connectivity
 
@@ -92,15 +93,13 @@ Context
 Platform       {PLATFORM} (kms_id)   source: {env | CLAUDE.md | detected (markers)}
 Project        {PROJECT}              source: {env | CLAUDE.md | dirname}
 Thinker model  {THINKER_MODEL}        (opus planners/strategists | sonnet if cost-saving)
-⚠ conflict: CIPHERPOL_PLATFORM=flutter but CLAUDE.md says ios  ← only if mismatch
+⚠ conflict: CIPHERPOL_PLATFORM=android but CLAUDE.md says ios-swift (kms_id: ios)  ← only if mismatch
 
 Plugins
 ───────────────────────────────────────────────────────
 cipherpol-aegis   {version | ✗ not installed}
 cipherpol-8    {version | ✗ not installed}
-  MCP server  running from: ~/.claude/plugins/cache/cipherpol/cipherpol-8/{active-version}/
-              latest on disk: {latest-version}
-              ⚠ stale session: MCP is {active-version} but latest is {latest-version} — restart Claude Code  ← only if mismatch
+  MCP server  launcher resolves latest at start (version-agnostic); latest on disk: {latest-version}
 
 KMS: {ONLINE | OFFLINE}
 ───────────────────────────────────────────────────────
@@ -124,9 +123,8 @@ Project snapshot — {PROJECT}
 ```
 
 **Flags:**
-- `⚠ conflict` — env var and CLAUDE.md disagree; env var takes precedence
+- `⚠ conflict` — env var and CLAUDE.md (mapped to kms_id) disagree; env var takes precedence
 - `⚠ not installed` — plugin missing; run `install-plugin.sh`
-- `⚠ stale session` — MCP server is running an older cipherpol-8 version; restart Claude Code to pick up the latest
 - `⚠ 0 nodes` on project-scoped probe — run `/kms-seed`
 - `⚠ empty body` — node has content under 100 chars after skipping header stubs; may need `/kms-seed` to populate
 

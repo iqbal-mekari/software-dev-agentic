@@ -43,6 +43,7 @@ multiSelect : false
 options     :
   - label: "flutter",  description: "Flutter / Dart"
   - label: "ios",      description: "Swift / UIKit"
+  - label: "android",  description: "Kotlin"
   - label: "web",      description: "Next.js / TypeScript"
   - label: "Skip",     description: "Don't run design system alignment"
 ```
