@@ -1,5 +1,4 @@
 ---
-scope: project/mobile-talenta
 platform: flutter
 discipline: engineering
 artifact: feature-inventory

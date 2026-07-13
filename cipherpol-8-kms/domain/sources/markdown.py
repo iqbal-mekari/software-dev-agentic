@@ -53,6 +53,18 @@ class MarkdownSource(KnowledgeSource):
     def is_available(self) -> bool:
         return self._path.exists()
 
+    def _relpath(self, path: Path) -> str:
+        """source_file relative to this source's root — portable + drift-proof.
+
+        Mirrors DirectorySource._relpath: node IDs are uuid5'd over source_file,
+        so an absolute path would yield different IDs across checkouts of the
+        same file (silent duplicates) — always store the root-relative form.
+        """
+        try:
+            return str(path.relative_to(self._path))
+        except ValueError:
+            return str(path)
+
     def read(self) -> Iterator[KnowledgeNode]:
         for path in sorted(self._path.rglob("*.md")):
             if path.name == "index.md":
@@ -90,7 +102,7 @@ class MarkdownSource(KnowledgeSource):
                 pattern=meta["pattern"],
                 summary=_extract_summary(content),
                 tags=meta.get("tags") or [],
-                source_file=str(path),
+                source_file=self._relpath(path),
                 updated_at=date.today().isoformat(),
                 content_hash=hashlib.sha256(content.encode()).hexdigest(),
                 content=content,

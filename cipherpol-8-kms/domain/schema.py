@@ -4,7 +4,8 @@ SCOPE_VALUES = ["universal", "platform", "project"]
 
 PLATFORM_VALUES = ["flutter", "ios", "android", "web"]
 
-PROJECT_VALUES = ["talenta", "jurnal", "qontak-crm", "qontak-chat"]
+# project is a deliberately open vocabulary — no PROJECT_VALUES allowlist;
+# canonical project names are derived from repo.yaml / directory name.
 
 DISCIPLINE_VALUES = [
     "engineering",

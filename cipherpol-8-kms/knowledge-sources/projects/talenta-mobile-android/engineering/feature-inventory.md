@@ -1,5 +1,4 @@
 ---
-scope: project/talenta-mobile-android
 platform: android
 discipline: engineering
 artifact: feature-inventory
