@@ -78,7 +78,7 @@ The installer writes the committed, team-shared `.claude/settings.json` by defau
 
 ### 3. Wire the KMS MCP server (user scope, once per machine)
 
-`cipherpol-8` runs as an MCP server. Register it at user scope in `~/.claude.json` under `mcpServers`:
+`scripts/install-plugin.sh` already writes the `cp8` server into the project's `.mcp.json` — no manual step needed for a single project. The manual registration below is only required for machine-wide use outside any single project. Register it at user scope in `~/.claude.json` under `mcpServers`:
 
 ```json
 "cp8": {

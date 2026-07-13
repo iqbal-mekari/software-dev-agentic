@@ -89,7 +89,7 @@ TRADEOFFS
 
 NEXT STEP
 ─────────
-<concrete action: /scaffold, /migrate, /audit, or a specific manual edit>
+<concrete action: /agentic-scaffold, /agentic-migrate, /agentic-audit, or a specific manual edit>
 ```
 
 Use the `AskUserQuestion` tool directly — do not end your turn with this as plain text — to ask:
@@ -106,10 +106,10 @@ When the engineer is ready to act, name the exact tool or command:
 
 | Action | Handoff |
 |---|---|
-| Create a missing component | `/scaffold` |
-| Fix convention violations | `/migrate <file>` |
-| Check structural + convention integrity first | `/audit <scope>` |
-| Review convention compliance only | `/audit <scope>` |
+| Create a missing component | `/agentic-scaffold` |
+| Fix convention violations | `/agentic-migrate <file>` |
+| Check structural + convention integrity first | `/agentic-audit <scope>` |
+| Review convention compliance only | `/agentic-audit <scope>` |
 | Simple targeted edit (clear, localized) | name the file and the specific change |
 
 Do not execute the handoff yourself — the engineer invokes it.
