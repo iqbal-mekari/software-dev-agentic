@@ -146,12 +146,30 @@ copy_reference() {
 # ── Safety ────────────────────────────────────────────────────────────────────
 
 # Refuse to remove anything that is not a named dir under dist/plugins/.
-# Guards against an empty $NAME turning `rm -rf $out` into `rm -rf dist/plugins/`.
+# Guards against an empty $NAME turning `rm -rf $out` into `rm -rf dist/plugins/`,
+# and against a $NAME containing '/' or '..' escaping dist/plugins/ entirely —
+# a plain string-prefix check on $out would still pass a name like
+# '../../etc' since glob patterns don't resolve '..'. Instead resolve the real
+# parent directory of $out and require it to be exactly dist/plugins/.
 safe_clean_out() {
-  case "$out" in
-    "$SUBMODULE"/dist/plugins/?*) rm -rf "$out" ;;
-    *) echo "Error: refusing to rm -rf '$out' (expected \$SUBMODULE/dist/plugins/<name>)" >&2; exit 1 ;;
+  local base parent resolved_parent resolved_plugins_dir
+  base="$(basename -- "$out")"
+  parent="$(dirname -- "$out")"
+  case "$base" in
+    ""|.|..|*/*)
+      echo "Error: refusing to rm -rf '$out' (invalid plugin dir name '$base')" >&2
+      exit 1
+      ;;
   esac
+  resolved_plugins_dir="$(cd "$SUBMODULE/dist/plugins" 2>/dev/null && pwd -P)" \
+    || { echo "Error: refusing to rm -rf '$out' ($SUBMODULE/dist/plugins missing)" >&2; exit 1; }
+  resolved_parent="$(cd "$parent" 2>/dev/null && pwd -P)" \
+    || { echo "Error: refusing to rm -rf '$out' (parent '$parent' does not exist)" >&2; exit 1; }
+  if [ "$resolved_parent" != "$resolved_plugins_dir" ]; then
+    echo "Error: refusing to rm -rf '$out' (expected \$SUBMODULE/dist/plugins/<name>)" >&2
+    exit 1
+  fi
+  rm -rf "$out"
 }
 
 # ── Manifest ──────────────────────────────────────────────────────────────────
@@ -160,16 +178,21 @@ write_manifest() {
   local name="$1" description="$2" author
   author="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['owner']['name'])" "$SUBMODULE/.claude-plugin/marketplace.json")"
   mkdir -p "$out/.claude-plugin"
-  cat > "$out/.claude-plugin/plugin.json" <<MANIFEST
-{
-  "name": "${name}",
-  "description": "${description}",
-  "version": "${VERSION}",
-  "author": {
-    "name": "${author}"
-  }
+  python3 - "$out/.claude-plugin/plugin.json" "$name" "$description" "$VERSION" "$author" <<'PYEOF'
+import json, sys
+manifest_path, name, description, version, author = sys.argv[1:]
+manifest = {
+    "name": name,
+    "description": description,
+    "version": version,
+    "author": {
+        "name": author,
+    },
 }
-MANIFEST
+with open(manifest_path, "w") as f:
+    json.dump(manifest, f, indent=2)
+    f.write("\n")
+PYEOF
   echo "  manifest     ${name}@${VERSION}"
 }
 

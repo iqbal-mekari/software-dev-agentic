@@ -44,8 +44,22 @@ LOCAL=0
 DRY_RUN=0
 for arg in "$@"; do
   case "$arg" in
-    --platform=*) PLATFORM_ID="${arg#--platform=}" ;;
-    --project=*)  PROJECT_ID="${arg#--project=}" ;;
+    --platform=*)
+      PLATFORM_ID="${arg#--platform=}"
+      if [ -z "$PLATFORM_ID" ]; then
+        echo "Error: --platform requires a non-empty value" >&2
+        usage >&2
+        exit 2
+      fi
+      ;;
+    --project=*)
+      PROJECT_ID="${arg#--project=}"
+      if [ -z "$PROJECT_ID" ]; then
+        echo "Error: --project requires a non-empty value" >&2
+        usage >&2
+        exit 2
+      fi
+      ;;
     --local)      LOCAL=1 ;;
     --dry-run)    DRY_RUN=1 ;;
     --help|-h)    usage; exit 0 ;;
@@ -92,25 +106,25 @@ PYEOF
   fi
 fi
 
-# ── Validate platform + resolve KMS id ───────────────────────────────────────
+# ── Validate platform + resolve KMS id + label ───────────────────────────────
+# One invocation returns both fields (tab-separated) instead of parsing
+# cipherpol.json twice. Values are passed via argv (never interpolated into
+# the Python source) so a platform id containing a quote can't break/steer it.
 
-KMS_ID="$(python3 -c "
+PLATFORM_OUT="$(python3 - "$PLATFORMS_FILE" "$PLATFORM_ID" <<'PYEOF'
 import json, sys
-data = json.load(open('$PLATFORMS_FILE'))
-match = next((p for p in data['platforms'] if p['id'] == '$PLATFORM_ID'), None)
+registry_path, platform_id = sys.argv[1], sys.argv[2]
+data = json.load(open(registry_path))
+match = next((p for p in data['platforms'] if p['id'] == platform_id), None)
 if not match:
     ids = [p['id'] for p in data['platforms']]
-    print(f'Error: unknown platform \"$PLATFORM_ID\". Available: {ids}', file=sys.stderr)
+    print(f'Error: unknown platform "{platform_id}". Available: {ids}', file=sys.stderr)
     sys.exit(1)
-print(match['kms_id'])
-" 2>&1)" || { echo "$KMS_ID"; exit 1; }
-
-PLATFORM_LABEL="$(python3 -c "
-import json
-data = json.load(open('$PLATFORMS_FILE'))
-match = next(p for p in data['platforms'] if p['id'] == '$PLATFORM_ID')
-print(match['label'])
-")"
+print(f"{match['kms_id']}\t{match['label']}")
+PYEOF
+)" || exit 1
+KMS_ID="$(printf '%s' "$PLATFORM_OUT" | cut -f1)"
+PLATFORM_LABEL="$(printf '%s' "$PLATFORM_OUT" | cut -f2)"
 
 # ── Resolve project id + kms_id ───────────────────────────────────────────────
 
@@ -121,19 +135,21 @@ if [ -z "$PROJECT_ID" ]; then
 fi
 
 # Resolve project kms_id (falls back to project id if not in known list)
-PROJECT_KMS_ID="$(python3 -c "
+PROJECT_KMS_ID="$(python3 - "$PLATFORMS_FILE" "$PROJECT_ID" <<'PYEOF'
 import json, sys
-data = json.load(open('$PLATFORMS_FILE'))
-match = next((p for p in data['projects'] if p['id'] == '$PROJECT_ID'), None)
+registry_path, project_id = sys.argv[1], sys.argv[2]
+data = json.load(open(registry_path))
+match = next((p for p in data['projects'] if p['id'] == project_id), None)
 if not match:
     known = [(p['id'], p.get('kms_id', p['id']), p['label']) for p in data['projects']]
-    print(f'Note: \"$PROJECT_ID\" is not in the known projects list in cipherpol.json.', file=sys.stderr)
+    print(f'Note: "{project_id}" is not in the known projects list in cipherpol.json.', file=sys.stderr)
     print(f'      Known: {[p[0] for p in known]}', file=sys.stderr)
-    print(f'      Add it to cipherpol.json if this is a permanent project.', file=sys.stderr)
-    print('$PROJECT_ID')
+    print('      Add it to cipherpol.json if this is a permanent project.', file=sys.stderr)
+    print(project_id)
 else:
     print(match.get('kms_id', match['id']))
-")" || PROJECT_KMS_ID="$PROJECT_ID"
+PYEOF
+)" || PROJECT_KMS_ID="$PROJECT_ID"
 
 echo ""
 echo "Platform: $PLATFORM_LABEL ($PLATFORM_ID → kms: $KMS_ID)"
@@ -227,16 +243,19 @@ if [ ! -f "$CLAUDE_MD" ]; then
   printf '%s\n' "$MANAGED_BLOCK" > "$CLAUDE_MD"
   echo "write CLAUDE.md (created with managed section)"
 elif grep -qF "$BEGIN_MARKER" "$CLAUDE_MD"; then
-  python3 -c "
-import re
-with open('$CLAUDE_MD') as f:
+  python3 - "$CLAUDE_MD" "$MANAGED_BLOCK" <<'PYEOF'
+import re, sys
+path, block = sys.argv[1], sys.argv[2]
+with open(path) as f:
     content = f.read()
-block = '''$MANAGED_BLOCK'''
-content = re.sub(r'<!-- BEGIN software-dev-agentic -->.*?<!-- END software-dev-agentic -->', block, content, flags=re.DOTALL)
-with open('$CLAUDE_MD', 'w') as f:
+content = re.sub(
+    r'<!-- BEGIN software-dev-agentic -->.*?<!-- END software-dev-agentic -->',
+    lambda m: block, content, flags=re.DOTALL,
+)
+with open(path, 'w') as f:
     f.write(content)
 print('patch CLAUDE.md (managed section updated)')
-"
+PYEOF
 else
   printf '\n%s\n' "$MANAGED_BLOCK" >> "$CLAUDE_MD"
   echo "patch CLAUDE.md (managed section appended)"
