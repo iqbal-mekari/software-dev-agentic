@@ -1,6 +1,6 @@
 ---
 name: developer-plan-feature
-description: Explicit feature-planning entry point — run ONLY when the user directly asks to plan a feature, or when invoked by /developer-plan-build-feature. Do NOT auto-trigger from incidental mentions of planning. Resolves external inputs (Jira, PRD, Figma, local .md), gathers intent via developer-feature-intent-strategist, runs the convergence planning loop, and shows an interactive approval prompt. On approval, writes plan.md with status: approved and outputs a ## Plan Output block with run_dir.
+description: Explicit feature-planning entry point — run ONLY when the user directly asks to plan a feature, or when invoked by /developer-plan-build-feature. Do NOT auto-trigger from incidental mentions of planning. Produces plan.md only — does not build; for planning immediately followed by execution use /developer-plan-build-feature instead. Resolves external inputs (Jira, PRD, Figma, local .md), gathers intent via developer-feature-intent-strategist, runs the convergence planning loop, and shows an interactive approval prompt. On approval, writes plan.md with status: approved and outputs a ## Plan Output block with run_dir.
 user-invocable: true
 allowed-tools: Agent, AskUserQuestion, Bash, Read, WebFetch, developer-fetch-figma, developer-debug
 ---
@@ -18,6 +18,12 @@ This skill is a pure router. Its only permitted direct operations:
 Never confirm, summarize, or add extra questions between steps. Route directly on the Decision block returned by the strategist.
 
 Never read source files, search the codebase, or write code. All exploration, planning, and implementation is exclusively delegated to strategist / planner / worker agents.
+
+## Preflight — Verify Git Repo
+
+```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+```
 
 ## Preflight — Detect Existing Runs
 

@@ -1,5 +1,4 @@
 ---
-scope: project/talenta-ios
 platform: ios
 discipline: engineering
 artifact: feature-inventory

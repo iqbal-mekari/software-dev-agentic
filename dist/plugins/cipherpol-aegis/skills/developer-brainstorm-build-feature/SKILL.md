@@ -1,6 +1,6 @@
 ---
 name: developer-brainstorm-build-feature
-description: Brainstorm then build a feature — invokes /developer-brainstorming (explore context + clarify + design + spec approval), then on approval invokes /developer-build-feature to execute against the written spec.
+description: Brainstorm then build a feature — invokes /developer-brainstorming (explore context + clarify + design + spec approval), then on approval invokes /developer-build-feature to execute against the written spec. Decision rule — use when the goal itself is still fuzzy and needs exploration and discussion before a spec exists; if the feature goal is already clear, prefer /developer-plan-build-feature's structured Clean-Architecture planning loop instead.
 user-invocable: true
 disable-model-invocation: true
 allowed-tools: Skill

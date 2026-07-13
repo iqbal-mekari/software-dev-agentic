@@ -1,3 +1,8 @@
-chromadb>=0.5.0
-mcp>=1.0.0
-PyYAML>=6.0
+# chromadb is pinned exactly to keep the default embedding function consistent
+# with the committed cipherpol-8-kms/db/ — a version bump can change the default
+# embedding model and silently invalidate the shipped DB.
+chromadb==1.0.4
+# No installed mcp package was found in any local environment to pin an exact
+# version against; bounded to the current major to avoid a breaking bump.
+mcp>=1.0.0,<2.0.0
+PyYAML==6.0.2

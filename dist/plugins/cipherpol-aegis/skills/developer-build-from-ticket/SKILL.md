@@ -6,13 +6,20 @@ user-invocable: true
 disable-model-invocation: true
 ---
 
-## Prerequisites
-
-Requires a Jira MCP server configured in the session. Supported: `getJiraIssue` (official Atlassian MCP) or `mmpa_get_jira` (mmpa). If neither is available, stop immediately with a clear message.
-
 ## Arguments
 
 `$ARGUMENTS` — Jira ticket key or URL (required). Example: `PROJ-123` or `https://company.atlassian.net/browse/PROJ-123`.
+
+## Step 0 — Preflight
+
+**Verify git repo:**
+
+```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+```
+
+**Verify Jira MCP:** confirm `mcp__atlassian__getJiraIssue` (official Atlassian MCP) or `mcp__mmpa__mmpa_get_jira` (mmpa) is available. If neither is available — stop immediately:
+> Jira MCP is not configured. Enable the Atlassian or mmpa MCP server and re-run.
 
 ## Step 1 — Validate and Clear Previous Errors
 

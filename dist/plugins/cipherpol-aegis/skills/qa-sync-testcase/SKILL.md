@@ -15,6 +15,7 @@ allowed-tools: Bash, Read, AskUserQuestion, Agent
 ### 0 — Preconditions
 
 ```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
 test -f "$(git rev-parse --show-toplevel)/testcases/registry.yaml" && echo FOUND || echo MISSING
 ```
 

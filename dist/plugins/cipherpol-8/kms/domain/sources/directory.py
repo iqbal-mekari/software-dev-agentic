@@ -203,6 +203,10 @@ class DirectorySource(KnowledgeSource):
         self._name = name
         self._path = Path(path)
         self._owns = owns
+        # Files skipped for invalid facets during the last read() — surfaced so
+        # callers (seed_kms.py) can roll this into the run summary instead of
+        # it being visible only as stdout lines a typo'd facet can hide in.
+        self.invalid_facet_skips: list[str] = []
 
     @property
     def name(self) -> str:
@@ -271,7 +275,9 @@ class DirectorySource(KnowledgeSource):
         errs = self._validate(platform, project, discipline, fm_layer, owner)
         if errs:
             for e in errs:
-                print(f"  skip (invalid facet): {self._relpath(path)} — {e}")
+                msg = f"{self._relpath(path)} — {e}"
+                print(f"  skip (invalid facet): {msg}")
+                self.invalid_facet_skips.append(msg)
             return
 
         scope = _derive_scope(platform, project)

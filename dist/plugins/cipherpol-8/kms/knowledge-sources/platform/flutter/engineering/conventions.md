@@ -1,5 +1,4 @@
 ---
-scope: platform/flutter
 discipline: engineering
 artifact: conventions
 ---

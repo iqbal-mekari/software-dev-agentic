@@ -14,6 +14,12 @@ This skill is a pure router. Its only permitted direct operations:
 
 Never read source files, grep, or explore — all code reading and writing is done by workers.
 
+## Preflight — Verify Git Repo
+
+```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+```
+
 ## Input
 
 Arguments passed after `/developer-extract-sysdesign`:

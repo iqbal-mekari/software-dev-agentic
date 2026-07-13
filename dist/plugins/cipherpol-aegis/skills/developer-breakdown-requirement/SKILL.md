@@ -14,6 +14,12 @@ This skill is a pure router. Its only permitted direct operations:
 
 Never read source files, fetch URLs directly, search the codebase, or write ticket files. All fetching, analysis, and file writing is delegated to agents.
 
+## Preflight — Verify Git Repo
+
+```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+```
+
 ## Step 1 — Choose Output Mode
 
 First decide what the run produces. Call `AskUserQuestion`:

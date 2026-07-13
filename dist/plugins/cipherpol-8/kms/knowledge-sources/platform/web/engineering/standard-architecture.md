@@ -1,5 +1,4 @@
 ---
-scope: platform/web
 discipline: engineering
 artifact: standard-architecture
 ---

@@ -34,6 +34,12 @@ spec_path=$(echo "$ARGUMENTS" | grep -oE '[^ ]+\.md' | head -1)
 
 Pass `spec_path` to `cp9-jabra-discovery` in Step 1 — it will read it before exploring.
 
+## Preflight — Verify Git Repo
+
+```bash
+git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Not inside a git repository — cd into your project first."; exit 1; }
+```
+
 ## Preflight — Detect Existing Runs
 
 ```bash

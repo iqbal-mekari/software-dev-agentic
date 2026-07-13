@@ -1,8 +1,8 @@
 ---
 name: developer-build-feature
-description: Explicit feature-execution entry point — run ONLY when the user directly invokes it with a run_dir or an approved plan/spec document, or when routed from /developer-plan-build-feature, /developer-brainstorming, or /developer-brainstorm-build-feature. Do NOT auto-trigger from general "build"/"implement" requests. Spawns a scope agent to decompose work into batches, executes each batch with parallel workers (feature or ui), then asks whether to generate tests.
+description: Explicit feature-execution entry point — run ONLY when the user directly invokes it with a run_dir or an approved plan/spec document, or when routed from /developer-plan-build-feature, /developer-brainstorming, or /developer-brainstorm-build-feature. Do NOT auto-trigger from general "build"/"implement" requests. Decision rule — plan.md or spec already approved → this skill; no plan yet → /developer-plan-build-feature (clear goal) or /developer-brainstorm-build-feature (goal still fuzzy). Spawns a scope agent to decompose work into batches, executes each batch with parallel workers (feature or ui), then asks whether to generate tests.
 user-invocable: true
-allowed-tools: Agent, Bash, Read
+allowed-tools: Agent, AskUserQuestion, Bash, Read
 ---
 
 ## Orchestrator Contract
@@ -67,6 +67,24 @@ Spawn an Agent with the following prompt, passing the full contents of `plan_doc
 > <plan_doc contents>
 
 Parse the returned `batches` from the YAML block.
+
+## Step 2.5 — Approve
+
+Show the parsed batches (id, description, workers per batch) to the user, then call `AskUserQuestion`:
+
+```
+question    : "About to execute <N> batch(es) of parallel workers against the plan above. Proceed?"
+header      : "Build"
+multiSelect : false
+options     :
+  - label: "Approve",  description: "Spawn workers and build exactly as batched"
+  - label: "Discuss",  description: "Ask questions or adjust the batching before any code is written"
+  - label: "Cancel",   description: "Stop here — no workers are spawned"
+```
+
+**Approve** → proceed to Step 3.
+**Discuss** → converse with the user; if the batching needs to change, re-run Step 2 with the discussion notes appended to `plan_doc` context, then return to the top of this step.
+**Cancel** → stop.
 
 ## Step 3 — Execute
 

@@ -1,5 +1,4 @@
 ---
-scope: platform/android
 discipline: engineering
 artifact: standard-architecture
 ---

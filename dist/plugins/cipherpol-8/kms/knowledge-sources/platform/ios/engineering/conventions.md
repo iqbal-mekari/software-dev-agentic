@@ -1,5 +1,4 @@
 ---
-scope: platform/ios
 discipline: engineering
 artifact: conventions
 ---

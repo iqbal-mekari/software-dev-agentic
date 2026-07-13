@@ -42,44 +42,18 @@ kms/
 
 ## Adding Knowledge
 
-The simplest way — drop a file into `kms/knowledge-sources/` under the right discipline directory:
+The simplest way — drop a file into `kms/knowledge-sources/` at the right path. The tree is 3-level:
 
-Two path conventions — both derive all metadata automatically:
-
-**1. Platform / universal knowledge:**
 ```
-kms/knowledge-sources/{discipline}/{filename}.md
-
-engineering/flutter-standard-architecture.md  → platform=flutter, discipline=engineering, scope=platform
-agile/sprint-retrospective-guide.md           → platform=None, discipline=agile, scope=universal
-security/owasp-top10.md                       → platform=None, discipline=security, scope=universal
+knowledge-sources/
+  universal/{discipline}/{artifact}.md
+  platform/{platform}/{discipline}/{artifact}.md     # platform: flutter | ios | android | web
+  projects/{project}/{discipline}/{artifact}.md      # project is an open vocabulary, not an enum
 ```
 
-| From | Derived field |
-|---|---|
-| Subdirectory name | `discipline` (must match `DISCIPLINE_VALUES`) |
-| Filename prefix (`flutter-*`, `ios-*`, etc.) | `platform` |
-| Platform present | `scope=platform`, absent → `scope=universal` |
-| Filename stem (no prefix) | `topic` + `pattern` |
+Facets are frontmatter-authoritative (directory path is the fallback); chunking is at the `##` level — one `KnowledgeNode` per `##` heading. Project directories may carry a `repo.yaml` for codebase-scan metadata.
 
-**2. Project-specific knowledge:**
-```
-kms/knowledge-sources/projects/{project-name}/{filename}.md
-
-projects/flutter-mobile-talenta/feature-inventory.md  → project=flutter-mobile-talenta, scope=project
-projects/flutter-mobile-talenta/api-endpoints.md      → project=flutter-mobile-talenta, scope=project
-```
-
-Each project directory requires a `repo.yaml`:
-```yaml
-name: flutter-mobile-talenta
-platform: flutter
-remote: https://github.com/mekari/flutter-mobile-talenta
-local_path: null        # set to absolute local clone path to enable codebase scan
-last_scanned: null
-```
-
-`platform` and `project` are read from `repo.yaml` — not encoded in filenames. `discipline` defaults to `engineering` for all project docs.
+**This README does not restate the authoring rules — they change independently of this file and drift otherwise.** The single source of truth is [`docs/kms-knowledge-source-rules.md`](docs/kms-knowledge-source-rules.md) — read it before adding or restructuring any file here.
 
 Then run `/kms-seed` or:
 ```bash
@@ -197,11 +171,11 @@ All vocabulary constants are in `kms/domain/schema.py`. Never hardcode allowed v
 | `scope` | ✅ | `universal`, `platform`, `project` |
 | `discipline` | ✅ | see `DISCIPLINE_VALUES` in `schema.py` |
 | `topic` | ✅ | free string |
-| `subtopic` | ✅ | free string — equals `pattern` when no `###` children exist |
+| `subtopic` | ✅ | free string — equals `pattern` (the `##` section slug) |
 | `pattern` | ✅ | free string — neutral term across all disciplines |
-| `schema_version` | ✅ | `"1"` — increment on breaking changes |
+| `schema_version` | ✅ | current: `"4"` (`SCHEMA_VERSION` in `domain/schema.py` — single source of truth; increment on breaking changes) |
 | `platform` | ⬜ | `flutter`, `ios`, `android`, `web` |
-| `project` | ⬜ | `talenta`, `jurnal`, `qontak-crm`, `qontak-chat` |
+| `project` | ⬜ | open vocabulary — no fixed enum; current dirs under `knowledge-sources/projects/`: `flex-mobile`, `mobile-talenta`, `talenta-ios`, `talenta-mobile-android` |
 | `tags` | ⬜ | JSON array string |
 | `source_file` | ⬜ | absolute path |
 | `updated_at` | ⬜ | ISO date string |

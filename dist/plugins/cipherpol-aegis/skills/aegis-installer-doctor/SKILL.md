@@ -1,12 +1,14 @@
 ---
 name: aegis-installer-doctor
-description: Audit the CipherPol plugin setup in a downstream project — checks plugin installation, marketplace config, settings, CLAUDE.md markers, and GitHub CLI auth.
+description: Audit the CipherPol plugin setup in a downstream project — checks plugin installation, marketplace config, settings, CLAUDE.md markers, cp8 MCP registration, and GitHub CLI auth. Install-level checks only — does not test live KMS connectivity; use /aegis-cipherpol-status for that.
 user-invocable: true
 disable-model-invocation: true
 allowed-tools: Bash, Read, Glob
 ---
 
 Audit the plugin setup. Collect all results, then print a single formatted report. Do not auto-fix — only diagnose and suggest.
+
+This is an install-level audit only — it does not call any KMS MCP tool, so it cannot tell you whether `cp8` is actually reachable at runtime. For live KMS connectivity and knowledge coverage, run `/aegis-cipherpol-status`.
 
 ## Checks
 
@@ -72,6 +74,18 @@ gh auth status 2>&1
 - Pass: contains "Logged in"
 - Fail: not logged in or `gh` not installed
 
+### 7. cp8 MCP server registered
+
+```bash
+cat .mcp.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print('registered' if 'cp8' in d.get('mcpServers',{}) else '')" 2>/dev/null || true
+cat ~/.claude.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print('registered' if 'cp8' in d.get('mcpServers',{}) else '')" 2>/dev/null || true
+```
+
+- Pass: `mcpServers.cp8` present in either `.mcp.json` (project scope) or `~/.claude.json` (user scope)
+- Fail: absent from both — re-run `scripts/install-plugin.sh`, or add an `mcpServers.cp8` entry to `.mcp.json` manually
+
+This only checks that the entry exists — it does not confirm the server actually starts or answers. For that, run `/aegis-cipherpol-status`.
+
 ## Report format
 
 ```
@@ -83,6 +97,7 @@ CipherPol doctor
 ✓  CLAUDE.md     managed markers found
 ✓  .gitignore    agentic-state/ present
 ✓  gh auth       logged in
+✓  cp8 MCP       registered in .mcp.json
 ──────────────────────────────────────────
 1 warning
 ```

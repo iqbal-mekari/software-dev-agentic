@@ -1,5 +1,4 @@
 ---
-scope: project/flex-mobile
 platform: flutter
 discipline: engineering
 artifact: third-party-integrations

@@ -30,6 +30,11 @@ from kms.domain.entities import KnowledgeNode
 
 _db_path = os.environ.get("KMS_DB_PATH", os.path.join(os.path.dirname(__file__), "..", "db"))
 _db_path_abs = os.path.abspath(_db_path)
+# Snapshot BEFORE constructing the repository below — ChromaKnowledgeRepository's
+# PersistentClient creates the db directory as a side effect, so checking
+# os.path.isdir(_db_path_abs) afterwards would always be true and a missing
+# shipped DB would silently report as present.
+_db_existed_at_startup = os.path.isdir(_db_path_abs)
 _repo = ChromaKnowledgeRepository(db_path=_db_path_abs)
 
 # --- Usage logger ---
@@ -102,14 +107,14 @@ def kms_info() -> dict:
     Return diagnostic info about this KMS server instance.
     Call this from kms-status to verify the plugin shipped correctly:
     - db_path: ChromaDB directory the server is reading from
-    - db_exists: whether the chroma directory is present
+    - db_exists: whether the chroma directory was present at server startup
     - total_nodes: total node count in the DB
     - knowledge_dir: fallback markdown directory shipped with the plugin
     - knowledge_exists: whether the knowledge directory is present
     - knowledge_files: count of pattern .md files (excludes index.md)
     """
     import glob as _glob
-    db_exists = os.path.isdir(_db_path_abs)
+    db_exists = _db_existed_at_startup
     knowledge_exists = os.path.isdir(_knowledge_dir_abs)
     knowledge_files = len([
         f for f in _glob.glob(os.path.join(_knowledge_dir_abs, "**", "*.md"), recursive=True)

@@ -195,27 +195,50 @@ def seed(
         return
 
     total_ok = total_skipped = total_failed = 0
+    total_invalid_facets = 0
+    hard_failures: list[str] = []  # sources that raised — distinct from soft "unavailable" skips
 
     for entry in entries:
-        adapter = _build_adapter(entry, repo_root)
-        if adapter is None:
+        entry_name = entry.get("name", "<unnamed>")
+        try:
+            adapter = _build_adapter(entry, repo_root)
+            if adapter is None:
+                total_failed += 1
+                continue
+
+            if not adapter.is_available():
+                print(f"  ⚠  '{adapter.name}' unavailable — skipped (existing nodes preserved)")
+                total_failed += 1
+                continue
+
+            print(f"  Seeding '{adapter.name}' ({adapter.source_type}) …")
+            ok, skipped = _seed_source(adapter, upsert, repo, force=force)
+            print(f"    → {ok} upserted, {skipped} unchanged")
+            total_ok += ok
+            total_skipped += skipped
+
+            invalid = getattr(adapter, "invalid_facet_skips", None)
+            if invalid:
+                total_invalid_facets += len(invalid)
+
+            _mark_seeded(entry["name"])
+        except Exception as exc:
+            print(f"  ✗  '{entry_name}' failed: {exc}")
+            hard_failures.append(f"{entry_name}: {exc}")
             total_failed += 1
             continue
-
-        if not adapter.is_available():
-            print(f"  ⚠  '{adapter.name}' unavailable — skipped (existing nodes preserved)")
-            total_failed += 1
-            continue
-
-        print(f"  Seeding '{adapter.name}' ({adapter.source_type}) …")
-        ok, skipped = _seed_source(adapter, upsert, repo, force=force)
-        print(f"    → {ok} upserted, {skipped} unchanged")
-        total_ok += ok
-        total_skipped += skipped
-
-        _mark_seeded(entry["name"])
 
     print(f"\nDone — {total_ok} upserted, {total_skipped} unchanged, {total_failed} sources skipped.")
+    if total_invalid_facets:
+        print(
+            f"  ⚠  {total_invalid_facets} file(s) skipped for invalid facets — "
+            "see lines above; run /kms-audit"
+        )
+    if hard_failures:
+        print(f"  ✗  {len(hard_failures)} source(s) hard-failed:")
+        for f in hard_failures:
+            print(f"    - {f}")
+        sys.exit(1)
 
 
 def _mark_seeded(source_name: str) -> None:
