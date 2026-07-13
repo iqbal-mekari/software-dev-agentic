@@ -1,9 +1,11 @@
 dist/*
 !dist/plugins/
+dist/plugins/.tmp-*
 !dist/.kms_seeds/
 dist/.kms_seeds/*
 !dist/.kms_seeds/.version
 __pycache__/
 *.pyc
-/chroma/
-/kms/db/
+# cipherpol-8-kms/db/ is intentionally versioned (git-tracked), NOT ignored:
+# it ships as the pre-seeded ChromaDB bundled with the cp8 plugin so a fresh
+# clone can build without re-seeding. Regenerate it via /kms-seed.

@@ -10,17 +10,18 @@ source "$SUBMODULE/scripts/plugin-lib.sh"
 
 NAME="$(config_field_required name)"
 DESCRIPTION="$(config_field_required description)"
-out="$SUBMODULE/dist/plugins/$NAME"
 
 echo ""
 echo "Building plugin: $NAME → dist/plugins/$NAME"
 
-safe_clean_out
+plugin_build_start
 
 write_manifest "$NAME" "$DESCRIPTION"
 copy_agents
 copy_skills
 copy_reference
+
+plugin_build_finish
 
 echo "  → test: claude --plugin-dir $out"
 

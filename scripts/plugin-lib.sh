@@ -5,11 +5,23 @@
 # All helpers fail loudly: zero-match patterns, name collisions, and empty
 # copies are hard errors, never silent skips.
 
+# Force byte-order collation for every `sort` in this file and in the
+# build.sh scripts that source it — output must not depend on the operator's
+# locale (C vs en_US.UTF-8 sort differently, e.g. on case and punctuation).
+export LC_ALL=C
+
 # ── Config helpers ────────────────────────────────────────────────────────────
+# Values are passed via argv (never interpolated into the Python source) so a
+# path or key containing a quote can't break/steer the generated code — same
+# pattern as write_manifest/update_marketplace below.
 
 # Read a top-level string field from build.config.json
 config_field() {
-  python3 -c "import json,sys; d=json.load(open('$PLUGIN_DIR/build.config.json')); print(d.get('$1',''))"
+  python3 -c "
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(d.get(sys.argv[2], ''))
+" "$PLUGIN_DIR/build.config.json" "$1"
 }
 
 # Like config_field, but a missing/empty value or unparseable JSON is fatal.
@@ -30,10 +42,10 @@ config_field_required() {
 config_include() {
   python3 -c "
 import json, sys
-d = json.load(open('$PLUGIN_DIR/build.config.json'))
-for p in d.get('include', {}).get('$1', []):
+d = json.load(open(sys.argv[1]))
+for p in d.get('include', {}).get(sys.argv[2], []):
     print(p)
-"
+" "$PLUGIN_DIR/build.config.json" "$1"
 }
 
 # ── Standard include processors ───────────────────────────────────────────────
@@ -145,31 +157,80 @@ copy_reference() {
 
 # ── Safety ────────────────────────────────────────────────────────────────────
 
-# Refuse to remove anything that is not a named dir under dist/plugins/.
-# Guards against an empty $NAME turning `rm -rf $out` into `rm -rf dist/plugins/`,
-# and against a $NAME containing '/' or '..' escaping dist/plugins/ entirely —
-# a plain string-prefix check on $out would still pass a name like
-# '../../etc' since glob patterns don't resolve '..'. Instead resolve the real
-# parent directory of $out and require it to be exactly dist/plugins/.
-safe_clean_out() {
-  local base parent resolved_parent resolved_plugins_dir
-  base="$(basename -- "$out")"
-  parent="$(dirname -- "$out")"
+# Refuse to remove anything that is not a named dir directly under
+# dist/plugins/. Guards against an empty name turning `rm -rf $path` into
+# `rm -rf dist/plugins/`, and against a name containing '/' or '..' escaping
+# dist/plugins/ entirely — a plain string-prefix check on $path would still
+# pass a name like '../../etc' since glob patterns don't resolve '..'.
+# Instead resolve the real parent directory of $path and require it to be
+# exactly dist/plugins/. Shared by safe_clean_out (final plugin dir) and the
+# atomic-build temp-dir helpers below (.tmp-<name>-<pid> dir).
+safe_rm_under_plugins() { # path
+  local path="$1" base parent resolved_parent resolved_plugins_dir
+  base="$(basename -- "$path")"
+  parent="$(dirname -- "$path")"
   case "$base" in
     ""|.|..|*/*)
-      echo "Error: refusing to rm -rf '$out' (invalid plugin dir name '$base')" >&2
+      echo "Error: refusing to rm -rf '$path' (invalid dir name '$base')" >&2
       exit 1
       ;;
   esac
   resolved_plugins_dir="$(cd "$SUBMODULE/dist/plugins" 2>/dev/null && pwd -P)" \
-    || { echo "Error: refusing to rm -rf '$out' ($SUBMODULE/dist/plugins missing)" >&2; exit 1; }
+    || { echo "Error: refusing to rm -rf '$path' ($SUBMODULE/dist/plugins missing)" >&2; exit 1; }
   resolved_parent="$(cd "$parent" 2>/dev/null && pwd -P)" \
-    || { echo "Error: refusing to rm -rf '$out' (parent '$parent' does not exist)" >&2; exit 1; }
+    || { echo "Error: refusing to rm -rf '$path' (parent '$parent' does not exist)" >&2; exit 1; }
   if [ "$resolved_parent" != "$resolved_plugins_dir" ]; then
-    echo "Error: refusing to rm -rf '$out' (expected \$SUBMODULE/dist/plugins/<name>)" >&2
+    echo "Error: refusing to rm -rf '$path' (expected \$SUBMODULE/dist/plugins/<name>)" >&2
     exit 1
   fi
-  rm -rf "$out"
+  rm -rf "$path"
+}
+
+# Back-compat name: clean the final plugin dir ($out).
+safe_clean_out() {
+  safe_rm_under_plugins "$out"
+}
+
+# ── Atomic build directory ────────────────────────────────────────────────────
+# dist/plugins/ is git-tracked, and each build writes agents/skills/manifest in
+# stages that can fail partway (e.g. a duplicate basename). Building straight
+# into dist/plugins/<name> would leave a half-written directory behind that
+# `git add dist/plugins/` could commit. Instead build into a private temp dir
+# under dist/plugins/, and only swap it into place on full success.
+#
+# Usage in a build.sh:
+#   NAME="$(config_field_required name)"
+#   plugin_build_start          # sets $out to a fresh temp dir, arms cleanup
+#   ...write into $out...
+#   plugin_build_finish         # atomically moves $out into dist/plugins/$NAME
+
+_plugin_build_tmp=""
+
+_plugin_build_cleanup() {
+  [ -n "$_plugin_build_tmp" ] && safe_rm_under_plugins "$_plugin_build_tmp"
+}
+
+plugin_build_start() {
+  if [ -z "${NAME:-}" ]; then
+    echo "Error: plugin_build_start requires \$NAME to be set" >&2
+    exit 1
+  fi
+  local plugins_dir
+  plugins_dir="$(cd "$SUBMODULE/dist/plugins" 2>/dev/null && pwd -P)" \
+    || { echo "Error: $SUBMODULE/dist/plugins missing" >&2; exit 1; }
+  _plugin_build_tmp="$plugins_dir/.tmp-$NAME-$$"
+  safe_rm_under_plugins "$_plugin_build_tmp"   # clear any stale leftover with this exact name
+  mkdir -p "$_plugin_build_tmp"
+  trap _plugin_build_cleanup EXIT
+  out="$_plugin_build_tmp"
+}
+
+plugin_build_finish() {
+  out="$SUBMODULE/dist/plugins/$NAME"
+  safe_clean_out
+  mv "$_plugin_build_tmp" "$out"
+  trap - EXIT
+  _plugin_build_tmp=""
 }
 
 # ── Manifest ──────────────────────────────────────────────────────────────────

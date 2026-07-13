@@ -13,6 +13,10 @@
 
 set -euo pipefail
 
+# Byte-order collation for the `find | sort` below — output must not depend
+# on the operator's locale (C vs en_US.UTF-8 sort differently).
+export LC_ALL=C
+
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 update_file() {

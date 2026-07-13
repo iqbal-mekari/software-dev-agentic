@@ -195,17 +195,32 @@ fi
 
 # ── Marketplace + plugins ─────────────────────────────────────────────────────
 
+if ! command -v claude >/dev/null 2>&1; then
+  echo "Error: 'claude' CLI not found on PATH — install Claude Code first: https://claude.com/claude-code" >&2
+  exit 1
+fi
+
+# These calls are soft: `claude plugin ...` exits nonzero if the marketplace or
+# plugin is already installed, which would otherwise abort the whole script
+# under `set -e` even though everything past this point (settings/CLAUDE.md/
+# .gitignore/.mcp.json patching) is idempotent and safe to run regardless.
+soft_claude_plugin() {
+  if ! claude "$@"; then
+    echo "Note: 'claude $*' already installed or install failed — continuing; run 'claude plugin list' to verify" >&2
+  fi
+}
+
 echo ""
 echo "Adding marketplace: $MARKETPLACE → $REPO"
-claude plugin marketplace add "$REPO"
+soft_claude_plugin plugin marketplace add "$REPO"
 
 echo ""
 echo "Installing cipherpol-aegis (scope: project)"
-claude plugin install "cipherpol-aegis@${MARKETPLACE}" --scope project
+soft_claude_plugin plugin install "cipherpol-aegis@${MARKETPLACE}" --scope project
 
 echo ""
 echo "Installing cipherpol-8 (scope: project)"
-claude plugin install "cipherpol-8@${MARKETPLACE}" --scope project
+soft_claude_plugin plugin install "cipherpol-8@${MARKETPLACE}" --scope project
 
 # ── settings — CIPHERPOL env + skillListingBudgetFraction ─────────────────────
 
@@ -314,5 +329,6 @@ echo "Done. $PLATFORM_LABEL · $PROJECT_ID configured."
 echo ""
 echo "Next steps:"
 echo "  1. Restart Claude Code so the plugins load"
-echo "  2. Verify with /aegis-cipherpol-status"
-echo "  3. Start with: /developer-build-feature"
+echo "  2. Verify the install with /aegis-installer-doctor"
+echo "  3. Check KMS health anytime with /aegis-cipherpol-status"
+echo "  4. Start with: /developer-build-feature"

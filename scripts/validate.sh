@@ -29,6 +29,10 @@
 
 set -uo pipefail
 
+# Byte-order collation for every `find | sort` below — output must not depend
+# on the operator's locale (C vs en_US.UTF-8 sort differently).
+export LC_ALL=C
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
@@ -181,9 +185,19 @@ fails = []
 def fail(check, path, msg):
     fails.append(f"FAIL {check} {path}: {msg}")
 
-version = open("VERSION").read().strip()
-if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-    fail("version-sync", "VERSION", f"not plain semver: '{version}'")
+# Each logical sub-check below is wrapped in its own try/except so one broken
+# input (unreadable file, unexpected shape, etc) only voids that sub-checks
+# own findings instead of discarding every violation found so far in this
+# python pass (entries below tagged "internal" mark such a crash).
+
+# version
+version = "0.0.0"
+try:
+    version = open("VERSION").read().strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        fail("version-sync", "VERSION", f"not plain semver: '{version}'")
+except Exception as e:
+    fails.append(f"FAIL internal VERSION: version check crashed: {e}")
 
 # build-config + per-plugin collisions
 configs = {}
@@ -193,44 +207,47 @@ for config_path in sorted(glob.glob("cipherpol-*/plugin/build.config.json")):
     except Exception as e:
         fail("build-config", config_path, f"unparseable JSON: {e}")
         continue
-    for key in ("name", "description"):
-        if not cfg.get(key):
-            fail("build-config", config_path, f"'{key}' missing or empty")
-    if cfg.get("name"):
-        configs[cfg["name"]] = (config_path, cfg)
-    include = cfg.get("include", {})
-    for kind in sorted(include):
-        for pat in include[kind]:
-            if not [d for d in glob.glob(pat) if os.path.isdir(d)]:
-                fail("build-config", config_path,
-                     f"include.{kind} pattern '{pat}' matches no directories")
-    seen = {}
-    for pat in include.get("agents", []):
-        for d in sorted(glob.glob(pat)):
-            if not os.path.isdir(d):
-                continue
-            for dirpath, dirs, files in sorted(os.walk(d)):
-                dirs.sort()
-                for fn in sorted(files):
-                    if not fn.endswith(".md"):
-                        continue
-                    src = os.path.join(dirpath, fn)
-                    if fn in seen:
-                        fail("agent-collision", src,
-                             f"duplicate agent basename '{fn}' (also {seen[fn]}) — build flattens by basename")
-                    else:
-                        seen[fn] = src
-    seen_skills = {}
-    for pat in include.get("skills", []):
-        for d in sorted(glob.glob(pat)):
-            if not os.path.isdir(d) or not os.path.isfile(os.path.join(d, "SKILL.md")):
-                continue
-            name = os.path.basename(d.rstrip("/"))
-            if name in seen_skills:
-                fail("agent-collision", d,
-                     f"duplicate skill name '{name}' (also {seen_skills[name]})")
-            else:
-                seen_skills[name] = d
+    try:
+        for key in ("name", "description"):
+            if not cfg.get(key):
+                fail("build-config", config_path, f"'{key}' missing or empty")
+        if cfg.get("name"):
+            configs[cfg["name"]] = (config_path, cfg)
+        include = cfg.get("include", {})
+        for kind in sorted(include):
+            for pat in include[kind]:
+                if not [d for d in glob.glob(pat) if os.path.isdir(d)]:
+                    fail("build-config", config_path,
+                         f"include.{kind} pattern '{pat}' matches no directories")
+        seen = {}
+        for pat in include.get("agents", []):
+            for d in sorted(glob.glob(pat)):
+                if not os.path.isdir(d):
+                    continue
+                for dirpath, dirs, files in sorted(os.walk(d)):
+                    dirs.sort()
+                    for fn in sorted(files):
+                        if not fn.endswith(".md"):
+                            continue
+                        src = os.path.join(dirpath, fn)
+                        if fn in seen:
+                            fail("agent-collision", src,
+                                 f"duplicate agent basename '{fn}' (also {seen[fn]}) — build flattens by basename")
+                        else:
+                            seen[fn] = src
+        seen_skills = {}
+        for pat in include.get("skills", []):
+            for d in sorted(glob.glob(pat)):
+                if not os.path.isdir(d) or not os.path.isfile(os.path.join(d, "SKILL.md")):
+                    continue
+                name = os.path.basename(d.rstrip("/"))
+                if name in seen_skills:
+                    fail("agent-collision", d,
+                         f"duplicate skill name '{name}' (also {seen_skills[name]})")
+                else:
+                    seen_skills[name] = d
+    except Exception as e:
+        fails.append(f"FAIL internal {config_path}: build-config check crashed: {e}")
 
 # marketplace-sync
 mp_path = ".claude-plugin/marketplace.json"
@@ -240,29 +257,31 @@ except Exception as e:
     fail("marketplace-sync", mp_path, f"unparseable JSON: {e}")
     mp = {}
 for entry in mp.get("plugins", []):
-    name = entry.get("name", "?")
-    if name in configs:
-        cpath, cfg = configs[name]
-        if entry.get("description") != cfg.get("description"):
+    try:
+        name = entry.get("name", "?")
+        if name in configs:
+            cpath, cfg = configs[name]
+            if entry.get("description") != cfg.get("description"):
+                fail("marketplace-sync", mp_path,
+                     f"{name}: description differs from {cpath} (run scripts/build-plugin.sh)")
+        if entry.get("version") != version:
             fail("marketplace-sync", mp_path,
-                 f"{name}: description differs from {cpath} (run scripts/build-plugin.sh)")
-    if entry.get("version") != version:
-        fail("marketplace-sync", mp_path,
-             f"{name}: version {entry.get('version')} != VERSION {version} (run scripts/build-plugin.sh)")
-    src = entry.get("source", "")
-    if src.startswith("./") and not os.path.isdir(src):
-        fail("marketplace-sync", mp_path,
-             f"{name}: source '{src}' does not exist (run scripts/build-plugin.sh)")
+                 f"{name}: version {entry.get('version')} != VERSION {version} (run scripts/build-plugin.sh)")
+        src = entry.get("source", "")
+        if src.startswith("./") and not os.path.isdir(src):
+            fail("marketplace-sync", mp_path,
+                 f"{name}: source '{src}' does not exist (run scripts/build-plugin.sh)")
+    except Exception as e:
+        fails.append(f"FAIL internal {mp_path}: marketplace-sync check crashed for entry {entry!r}: {e}")
 
 # version-sync
 for pj in sorted(glob.glob("dist/plugins/*/.claude-plugin/plugin.json")):
     try:
         v = json.load(open(pj)).get("version")
+        if v != version:
+            fail("version-sync", pj, f"version {v} != VERSION {version} (run scripts/build-plugin.sh)")
     except Exception as e:
         fail("version-sync", pj, f"unparseable JSON: {e}")
-        continue
-    if v != version:
-        fail("version-sync", pj, f"version {v} != VERSION {version} (run scripts/build-plugin.sh)")
 
 # docs-links — living docs only
 living = [p for p in ("README.md", "CLAUDE.md", "CONTRIBUTING.md",
@@ -270,18 +289,21 @@ living = [p for p in ("README.md", "CLAUDE.md", "CONTRIBUTING.md",
 living += sorted(glob.glob("docs/principles/**/*.md", recursive=True))
 link_re = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 for doc in living:
-    text = open(doc, encoding="utf-8").read()
-    text = re.sub(r"```.*?```", "", text, flags=re.S)  # ignore code fences
-    for m in link_re.finditer(text):
-        target = m.group(1)
-        if target.startswith(("http://", "https://", "mailto:", "#")):
-            continue
-        path = target.split("#", 1)[0]
-        if not path:
-            continue
-        resolved = os.path.normpath(os.path.join(os.path.dirname(doc), path))
-        if not os.path.exists(resolved):
-            fail("docs-links", doc, f"broken link '{target}'")
+    try:
+        text = open(doc, encoding="utf-8").read()
+        text = re.sub(r"```.*?```", "", text, flags=re.S)  # ignore code fences
+        for m in link_re.finditer(text):
+            target = m.group(1)
+            if target.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            path = target.split("#", 1)[0]
+            if not path:
+                continue
+            resolved = os.path.normpath(os.path.join(os.path.dirname(doc), path))
+            if not os.path.exists(resolved):
+                fail("docs-links", doc, f"broken link '{target}'")
+    except Exception as e:
+        fails.append(f"FAIL internal {doc}: docs-links check crashed: {e}")
 
 print("\n".join(fails))
 PYEOF

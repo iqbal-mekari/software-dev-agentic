@@ -10,12 +10,11 @@ source "$SUBMODULE/scripts/plugin-lib.sh"
 
 NAME="$(config_field_required name)"
 DESCRIPTION="$(config_field_required description)"
-out="$SUBMODULE/dist/plugins/$NAME"
 
 echo ""
 echo "Building plugin: $NAME → dist/plugins/$NAME"
 
-safe_clean_out
+plugin_build_start
 mkdir -p "$out/.claude-plugin"
 
 write_manifest "$NAME" "$DESCRIPTION"
@@ -95,6 +94,9 @@ cat > "$out/kms/project-mcp-template.json" <<'MCP_TEMPLATE'
 }
 MCP_TEMPLATE
 echo "  mcp-template project-mcp-template.json written"
+
+plugin_build_finish
+
 echo "  → test: claude --plugin-dir $out"
 
 update_marketplace "$NAME" "./dist/plugins/$NAME" "$DESCRIPTION"
