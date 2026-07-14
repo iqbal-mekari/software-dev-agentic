@@ -2,8 +2,8 @@
   "name": "cipherpol-aegis",
   "description": "developer and qa personas for Clean Architecture projects",
   "include": {
-    "agents": ["cipherpol-aegis/lib/*/agents"],
-    "skills": ["cipherpol-aegis/lib/*/skills/*/*/"],
+    "agents": ["cipherpol-aegis/lib/*/agents", "cipherpol-aegis/lib/platforms/*/agents"],
+    "skills": ["cipherpol-aegis/lib/*/skills/*/*/", "cipherpol-aegis/lib/platforms/*/skills/*/*/", "cipherpol-aegis/lib/platforms/*/skills/*/"],
     "reference": ["cipherpol-aegis/lib/*/reference"]
   }
 }
